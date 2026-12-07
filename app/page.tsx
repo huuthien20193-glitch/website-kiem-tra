@@ -89,7 +89,7 @@ export default function LoginPage() {
         <section className="hidden flex-col justify-between p-10 lg:flex xl:p-14">
           <BrandLogo light subtitle="Sư phạm Tin học · THTEDUexam" />
 
-          <div className="max-w-lg">
+          <div className="max-w-lg animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
               <Sparkles className="size-3.5" />
               Nền tảng kiểm tra trực tuyến thế hệ mới
@@ -142,7 +142,7 @@ export default function LoginPage() {
 
         {/* Login panel */}
         <section className="flex items-center justify-center p-4 py-8 sm:p-6 lg:p-10">
-          <div className="w-full max-w-md rounded-[2rem] border border-white/60 bg-white p-6 shadow-2xl shadow-emerald-950/30 sm:p-8">
+          <div className="w-full max-w-md animate-pop-in rounded-[2rem] border border-white/20 bg-white/95 p-6 shadow-2xl shadow-emerald-950/40 backdrop-blur-2xl sm:p-8">
             <div className="flex items-center justify-between lg:hidden">
               <BrandLogo compact />
               <BrandMark className="size-9" iconClassName="size-5" />

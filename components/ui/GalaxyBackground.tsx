@@ -41,16 +41,33 @@ export function GalaxyBackground() {
     const starCount = reduceMotion ? 260 : 700;
 
     const makeStar = (): Star => {
-      // Disk thiên hà: khoảng cách radial + hướng, trộn sao hai màu hồng-xanh.
-      const angle = Math.random() * Math.PI * 2;
-      const radius = Math.pow(Math.random(), 0.55); // core dày hơn
+      // Thiên hà xoắn ốc: sao dồn vào nhân + ba nhánh xoắn + scatter.
+      const armCount = 3;
+      const armSpread = 0.3;
+      const armIndex = Math.floor(Math.random() * armCount);
+      const armOffset = (armIndex / armCount) * Math.PI * 2;
+      const inCore = Math.random() < 0.2;
+
+      let radius: number;
+      let angle: number;
+      if (inCore) {
+        // Nhân sáng dày ở trung tâm.
+        radius = Math.pow(Math.random(), 2) * 0.16;
+        angle = Math.random() * Math.PI * 2;
+      } else {
+        radius = 0.08 + Math.pow(Math.random(), 0.6) * 0.92;
+        angle = armOffset + radius * 3.4 + (Math.random() - 0.5) * armSpread * (0.4 + radius);
+      }
+
       const hueRoll = Math.random();
+      const armShift = armIndex === 1 ? 22 : armIndex === 2 ? 48 : 0;
       return {
         x: Math.cos(angle) * radius,
         y: Math.sin(angle) * radius * 0.72, // disk hơi tròn bầu
         z: Math.random() * 1 + 0.15,
-        size: Math.random() * 1.4 + 0.25,
-        hue: hueRoll < 0.45 ? 170 + Math.random() * 45 : hueRoll < 0.75 ? 260 + Math.random() * 30 : 195 + Math.random() * 20,
+        size: Math.random() * 1.4 + 0.25 + (inCore ? 0.35 : 0),
+        hue:
+          hueRoll < 0.45 ? 170 + Math.random() * 45 + armShift * 0.3 : hueRoll < 0.75 ? 255 + Math.random() * 30 : 195 + Math.random() * 20,
         speed: Math.random() * 0.5 + 0.3,
         phase: Math.random() * Math.PI * 2,
       };
@@ -102,6 +119,15 @@ export function GalaxyBackground() {
       nebula.addColorStop(0.55, 'rgba(99,102,241,0.05)');
       nebula.addColorStop(1, 'transparent');
       ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, width, height);
+
+      // Core glow: nhân sáng ấm ở trung tâm.
+      const spreadXPreview = Math.min(width * 0.52, height * 0.9);
+      const coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, spreadXPreview * 0.2);
+      coreGlow.addColorStop(0, 'rgba(255, 240, 210, 0.16)');
+      coreGlow.addColorStop(0.5, 'rgba(255, 210, 150, 0.06)');
+      coreGlow.addColorStop(1, 'transparent');
+      ctx.fillStyle = coreGlow;
       ctx.fillRect(0, 0, width, height);
 
       // Khi di chuyển chuột/scroll, thiên hà xoay + lệch.
