@@ -1,0 +1,161 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+type Star = {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  hue: number;
+  speed: number;
+  phase: number;
+};
+
+/**
+ * Canvas "thiên hà" sống cho trang đăng nhập.
+ * - Trường sao xoay chậm kiểu disk thiên hà.
+ * - Khi di chuyển chuột, thiên hà xoay + di chuyển theo (parallax); khi scroll, trôi.
+ * - Tôn trọng prefers-reduced-motion.
+ */
+export function GalaxyBackground() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = 1;
+    let time = 0;
+    let frame = 0;
+    let scroll = 0;
+    let scrollTarget = window.scrollY;
+
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    const starCount = reduceMotion ? 260 : 700;
+
+    const makeStar = (): Star => {
+      // Disk thiên hà: khoảng cách radial + hướng, trộn sao hai màu hồng-xanh.
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.pow(Math.random(), 0.55); // core dày hơn
+      const hueRoll = Math.random();
+      return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius * 0.72, // disk hơi tròn bầu
+        z: Math.random() * 1 + 0.15,
+        size: Math.random() * 1.4 + 0.25,
+        hue: hueRoll < 0.45 ? 170 + Math.random() * 45 : hueRoll < 0.75 ? 260 + Math.random() * 30 : 195 + Math.random() * 20,
+        speed: Math.random() * 0.5 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+      };
+    };
+
+    const stars: Star[] = Array.from({ length: starCount }, makeStar);
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const onMouseMove = (event: MouseEvent) => {
+      pointer.tx = (event.clientX / Math.max(1, width) - 0.5) * 2;
+      pointer.ty = (event.clientY / Math.max(1, height) - 0.5) * 2;
+    };
+    const onScroll = () => {
+      scrollTarget = window.scrollY;
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const render = () => {
+      time += reduceMotion ? 0 : 0.0016;
+      pointer.x += (pointer.tx - pointer.x) * 0.05;
+      pointer.y += (pointer.ty - pointer.y) * 0.05;
+      scroll += (scrollTarget - scroll) * 0.05;
+
+      // Nền không gian sâu.
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, width, height);
+
+      // Nebula: lớp sáng nhẹ, hơi lệch theo chuột.
+      const cx = width * 0.5 + pointer.x * 30;
+      const cy = height * 0.5 + pointer.y * 22 - scroll * 0.02;
+      const baseRadius = Math.max(width, height) * 0.55;
+      const nebula = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseRadius);
+      nebula.addColorStop(0, 'rgba(16,185,129,0.10)');
+      nebula.addColorStop(0.32, 'rgba(13,148,136,0.06)');
+      nebula.addColorStop(0.55, 'rgba(99,102,241,0.05)');
+      nebula.addColorStop(1, 'transparent');
+      ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, width, height);
+
+      // Khi di chuyển chuột/scroll, thiên hà xoay + lệch.
+      const angle = time + pointer.x * 0.22 + scroll * -0.0004;
+      const shiftX = pointer.x * 42 + scroll * 0.04;
+      const shiftY = pointer.y * 34 - scroll * 0.06;
+      const spreadX = Math.min(width * 0.52, height * 0.9);
+      const spreadY = spreadX * 0.72;
+
+      for (const star of stars) {
+        // Sao xoay quanh tâm theo tốc độ riêng; mật độ core cao hơn.
+        const spin = time * star.speed * 0.65 + star.phase * 0.15;
+        const rx = star.x;
+        const ry = star.y;
+        // Xoay điểm quanh tâm.
+        const cosA = Math.cos(angle + spin);
+        const sinA = Math.sin(angle + spin);
+        const px = rx * cosA - ry * sinA;
+        const py = rx * sinA + ry * cosA;
+
+        const depthScale = 0.7 + star.z * 0.6;
+        const screenX = cx - pointer.x * 14 + px * spreadX * depthScale * 0.5 + shiftX * (1 - star.z * 0.5);
+        const screenY = cy - pointer.y * 10 + py * spreadY * depthScale * 0.5 + shiftY * (1 - star.z * 0.5);
+
+        const twinkle = reduceMotion ? 1 : 0.55 + Math.sin(time * 30 + star.phase) * 0.45;
+        const alpha = Math.min(1, (0.35 + star.z * 0.65) * twinkle);
+        const size = star.size * (0.5 + star.z * 0.7);
+
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, size, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${star.hue}, 85%, ${72 + star.z * 12}%, ${alpha})`;
+        ctx.fill();
+
+        // Vệt sáng mờ cho sao sáng hơn khi di chuyển nhanh.
+        if (star.size > 1.15) {
+          ctx.beginPath();
+          ctx.arc(screenX, screenY, size * 2.4, 0, Math.PI * 2);
+          ctx.fillStyle = `hsla(${star.hue}, 85%, 80%, ${alpha * 0.08})`;
+          ctx.fill();
+        }
+      }
+
+      frame = window.requestAnimationFrame(render);
+    };
+
+    frame = window.requestAnimationFrame(render);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 size-full" />;
+}

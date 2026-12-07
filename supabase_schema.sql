@@ -30,7 +30,8 @@ create table if not exists submissions (
   mcq_explanations jsonb default '[]'::jsonb,
   status text default 'pending',
   submitted_at timestamptz default now(),
-  time_spent_seconds integer default 0
+  time_spent_seconds integer default 0,
+  question_timings jsonb default '{}'::jsonb
 );
 
 -- Bổ sung cột còn thiếu nếu bảng đã được tạo từ phiên bản cũ.
@@ -41,6 +42,7 @@ alter table submissions add column if not exists short_answer_details jsonb defa
 alter table submissions add column if not exists extra_details jsonb default '[]'::jsonb;
 alter table submissions add column if not exists mcq_explanation_enabled boolean default false;
 alter table submissions add column if not exists mcq_explanations jsonb default '[]'::jsonb;
+alter table submissions add column if not exists question_timings jsonb default '{}'::jsonb;
 alter table submissions add column if not exists essay_details jsonb default '[]'::jsonb;
 alter table submissions add column if not exists student_mcq_answers jsonb default '[]'::jsonb;
 alter table submissions add column if not exists correct_mcq_answers jsonb default '[]'::jsonb;

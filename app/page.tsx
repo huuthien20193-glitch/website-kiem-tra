@@ -20,6 +20,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { BrandLogo, BrandMark } from '@/components/ui/Brand';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { GalaxyBackground } from '@/components/ui/GalaxyBackground';
 import { useToast } from '@/components/ui/FeedbackProvider';
 import { setStudentSession, setTeacherSession } from '@/lib/storage';
 
@@ -76,9 +78,11 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-950 font-sans">
-      <div className="pointer-events-none absolute -left-32 top-0 size-[28rem] rounded-full bg-emerald-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 size-[34rem] rounded-full bg-teal-500/15 blur-3xl" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.12),transparent_35%)]" />
+      <GalaxyBackground />
+
+      <div className="pointer-events-none absolute right-5 top-5 z-20 sm:right-8 sm:top-8">
+        <ThemeToggle />
+      </div>
 
       <div className="relative z-10 mx-auto grid min-h-screen max-w-6xl lg:grid-cols-[1.05fr_0.95fr]">
         {/* Marketing panel */}

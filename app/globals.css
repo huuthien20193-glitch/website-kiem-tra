@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tailwind v4: bật dark mode theo class .dark trên <html> (không chỉ theo prefers-color-scheme). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   /* Font chính: Be Vietnam Pro do next/font tự host (biến --font-be-vietnam
      được gắn trên <html> trong app/layout.tsx). Giữ các font dự phòng để
@@ -27,6 +30,27 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+.dark body {
+  background-color: #020617;
+  color: #f1f5f9;
+}
+
+body::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+}
+
+.dark body::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dark body::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
 }
 
 ::selection {
@@ -95,6 +119,35 @@ input[type="search"]::-webkit-search-decoration {
   }
 }
 
+@keyframes question-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200px 0;
+  }
+  to {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
 .animate-fade-up {
   animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -105,6 +158,20 @@ input[type="search"]::-webkit-search-decoration {
 
 .animate-toast-in {
   animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-question-in {
+  animation: question-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease both;
+}
+
+.animate-shimmer {
+  animation: shimmer 1.4s linear infinite;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 37%, #e2e8f0 63%);
+  background-size: 400% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

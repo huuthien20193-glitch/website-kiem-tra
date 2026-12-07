@@ -46,6 +46,12 @@ export type ExamDraft = {
   essayImages: Record<string, string[]>;
   deadline?: number;
   savedAt?: number;
+  /** Câu cần xem lại (đánh dấu) trong bảng điều hướng câu hỏi. */
+  flags?: Record<string, boolean>;
+  /** Thời gian (giây) dành cho từng câu khi làm bài — giữ cùng nháp. */
+  questionTimings?: Record<string, number>;
+  /** Câu đang mở khi tải nháp lại. */
+  activeStep?: string;
 };
 
 /** Bài làm học sinh cho một câu hỏi mở rộng. */
@@ -372,6 +378,8 @@ export function normalizeSubmission(raw: Partial<Submission>): Submission {
         explanation: detail?.explanation
           ? normalizeMcqExplanation(detail.explanation as Partial<McqExplanation>)
           : undefined,
+        topic: typeof detail?.topic === 'string' && detail.topic ? detail.topic : undefined,
+        level: typeof detail?.level === 'string' && detail.level ? detail.level : undefined,
       }))
     : [];
 
@@ -392,6 +400,8 @@ export function normalizeSubmission(raw: Partial<Submission>): Submission {
         correct: Boolean(detail?.correct),
         score: Math.max(0, asNumber(detail?.score, 0)),
         comment: typeof detail?.comment === 'string' ? detail.comment : '',
+        topic: typeof detail?.topic === 'string' && detail.topic ? detail.topic : undefined,
+        level: typeof detail?.level === 'string' && detail.level ? detail.level : undefined,
       }))
     : [];
 
@@ -431,6 +441,7 @@ export function normalizeSubmission(raw: Partial<Submission>): Submission {
           ? (raw as { timestamp?: string }).timestamp!
           : new Date().toLocaleString('vi-VN'),
     timeSpentSeconds: Math.max(0, Math.round(asNumber(raw?.timeSpentSeconds, 0))),
+    questionTimings: raw && typeof raw.questionTimings === 'object' && raw.questionTimings !== null ? raw.questionTimings as Record<string, number> : undefined,
   };
 }
 
@@ -781,6 +792,8 @@ export function gradeExtraQuestion(
         correct,
         score: correct ? points : 0,
         comment: '',
+        topic: question.topic,
+        level: question.level,
       },
       score: correct ? points : 0,
     };
@@ -820,6 +833,8 @@ export function gradeExtraQuestion(
       correct: allCorrect && score === round1(points),
       score,
       comment: '',
+      topic: question.topic,
+      level: question.level,
     },
     score,
   };
@@ -833,6 +848,7 @@ export function buildSubmission(
   shortAnswers: Record<string, string>,
   essayImages: Record<string, string[]>,
   extraAnswers: Record<string, ExtraStudentAnswer> = {},
+  questionTimings: Record<string, number> = {},
 ): Submission {
   let mcqCorrectCount = 0;
   for (let index = 0; index < exam.mcqCount; index += 1) {
@@ -856,6 +872,8 @@ export function buildSubmission(
       score: correct ? question.points : 0,
       comment: '',
       explanation: question.explanation,
+      topic: question.topic,
+      level: question.level,
     };
   });
   const shortScore = round1(
@@ -910,6 +928,7 @@ export function buildSubmission(
     essayDetails,
     status: pending ? 'Chờ giáo viên chấm tự luận' : 'Đã chấm điểm hoàn tất',
     submittedAt: new Date().toLocaleString('vi-VN'),
+    questionTimings: Object.keys(questionTimings).length > 0 ? { ...questionTimings } : undefined,
   };
 }
 

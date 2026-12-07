@@ -33,9 +33,11 @@ import {
 } from '@/lib/storage';
 import { fetchExamsFromCloud, fetchStudentSubmissionsFromCloud } from '@/lib/supabase';
 import { BrandLogo } from '@/components/ui/Brand';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useToast } from '@/components/ui/FeedbackProvider';
 import { ExamRoom } from '@/components/student/ExamRoom';
-import { ExamResult } from '@/components/student/ExamResult';
+import { ExamResult, buildPracticeExamFromQuestions } from '@/components/student/ExamResult';
+import { aiGeneratePracticeExam } from '@/lib/ai';
 import { useIsClient } from '@/lib/hooks';
 
 export default function StudentDashboard() {
@@ -193,6 +195,36 @@ export default function StudentDashboard() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
 
+  const handlePracticeExamFromResult = (generated: Exam) => {
+    // Mở đề AI vừa tạo cho bài luyện tập bù trong chế độ ôn tập.
+    setSelectedExam(generated);
+    setResult(null);
+    setPracticeMode(true);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  };
+
+  const handleGeneratePracticeFromRoom = async (input: { exam: Exam; focusTopics: string[] }): Promise<Exam | null> => {
+    const sourceExam: Exam = { ...input.exam, type: 'practice', essayQuestions: [] };
+    const response = await aiGeneratePracticeExam({
+      subject: sourceExam.subject,
+      grade: sourceExam.grade ?? 0,
+      topics: input.focusTopics,
+      count: 8,
+      difficulty: 'trung bình',
+      examTitle: `Bài luyện tập bù - ${sourceExam.title}`,
+    });
+    const questions = Array.isArray(response.questions) ? response.questions : [];
+    const generated = buildPracticeExamFromQuestions({
+      examTitle: typeof response.examTitle === 'string' && response.examTitle ? response.examTitle : `Bài luyện tập bù - ${sourceExam.title}`,
+      subject: sourceExam.subject,
+      grade: sourceExam.grade,
+      topics: input.focusTopics,
+      questions,
+    });
+    if (generated) handlePracticeExamFromResult(generated);
+    return generated;
+  };
+
   const handleLogout = () => {
     clearSession();
     router.push('/');
@@ -220,20 +252,23 @@ export default function StudentDashboard() {
         onSubmitted={handleSubmitted}
         practiceMode={practiceMode}
         onPracticeFinish={handleBack}
+        onGeneratePractice={handleGeneratePracticeFromRoom}
+        onPracticeExam={handlePracticeExamFromResult}
       />
     );
   }
 
   if (result) {
-    return <ExamResult submission={result} onBack={handleBack} />;
+    return <ExamResult submission={result} onBack={handleBack} onPracticeExam={handlePracticeExamFromResult} />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+    <div className="min-h-screen bg-slate-100 font-sans dark:bg-slate-950 dark:text-slate-100">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <BrandLogo subtitle="Phòng thi học sinh" />
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/10 sm:inline-flex">
               <GraduationCap className="size-3.5" />
               Học sinh
@@ -290,7 +325,7 @@ export default function StudentDashboard() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-800">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Thông tin thí sinh</h2>
@@ -443,7 +478,7 @@ export default function StudentDashboard() {
               {filteredExams.map((exam) => (
                 <article
                   key={exam.id}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5"
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-800 dark:hover:border-emerald-500/40"
                 >
                   <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 opacity-0 transition group-hover:opacity-100" />
                   <div className="flex items-start justify-between gap-3">
@@ -504,7 +539,7 @@ export default function StudentDashboard() {
         </section>
 
         {mySubmissions.length > 0 ? (
-          <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">Kết quả của bạn</h2>

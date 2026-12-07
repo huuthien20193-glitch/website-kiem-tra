@@ -87,6 +87,10 @@ export type ExtraDetail = {
   correct: boolean;
   score: number;
   comment: string;
+  /** Chủ đề tham chiếu (Knowledge Engine) — dùng cho phân tích chi tiết. */
+  topic?: string;
+  /** Mức độ nhận thức: 'nhận biết' | 'thông hiểu' | 'vận dụng' | 'vận dụng cao'. */
+  level?: string;
 };
 
 /** Nhãn hiển thị cho từng loại câu hỏi mở rộng. */
@@ -231,6 +235,10 @@ export type ShortAnswerDetail = {
   comment: string;
   /** Lời giải của giáo viên, hiển thị cho học sinh sau khi nộp bài. */
   explanation?: McqExplanation;
+  /** Chủ đề tham chiếu (Knowledge Engine) — dùng cho phân tích chi tiết. */
+  topic?: string;
+  /** Mức độ nhận thức: 'nhận biết' | 'thông hiểu' | 'vận dụng' | 'vận dụng cao'. */
+  level?: string;
 };
 
 export type Submission = {
@@ -258,9 +266,11 @@ export type Submission = {
   status: string;
   submittedAt: string;
   timeSpentSeconds?: number;
+  /** Thời gian (giây) dành cho từng câu hỏi — dùng cho phân tích thời gian trong kết quả. */
+  questionTimings?: Record<string, number>;
 };
 
-export type TeacherTab = 'overview' | 'documents' | 'exams' | 'create-exam' | 'submissions';
+export type TeacherTab = 'overview' | 'documents' | 'exams' | 'answers' | 'create-exam' | 'submissions';
 
 /** Một trang (hoặc slide) của tài liệu đã được trích xuất nội dung. */
 export type DocumentPage = {

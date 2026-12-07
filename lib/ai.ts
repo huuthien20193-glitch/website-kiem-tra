@@ -279,3 +279,43 @@ export function aiGenerateFigure(request: {
 }) {
   return post<{ figureSvg: string }>({ action: 'generate-figure', ...request });
 }
+
+import type { DiagnosticInput } from './diagnostic';
+
+/** Yêu cầu AI phân tích sâu kết quả bài nộp — trả về JSON có cấu trúc theo schema cố định. */
+export type AiAnalyzeResultRequest = {
+  examTitle: string;
+  subject: string;
+  grade?: number;
+  totalPoints: number;
+  durationMinutes: number;
+  studentScore: number;
+  mcqCorrectCount: number;
+  mcqCount: number;
+  timeSpentSeconds?: number;
+  /** Danh sách câu đã chấm (đúng/sai, đáp án, thời gian...) để AI đối chiếu và phân tích. */
+  answers: DiagnosticInput['answers'];
+};
+
+export function aiAnalyzeResult(request: AiAnalyzeResultRequest) {
+  return post<{ report: Record<string, unknown> }>({ action: 'analyze-result', ...request });
+}
+
+/** Yêu cầu AI soạn bài luyện tập bù (5–10 câu mới) xoáy vào các chủ đề yếu. */
+export type AiGeneratePracticeRequest = {
+  subject: string;
+  grade: number;
+  topics: string[];
+  count?: number;
+  difficulty?: string;
+  examTitle?: string;
+};
+
+export type AiGeneratePracticeResponse = {
+  questions: Array<Record<string, unknown>>;
+  examTitle?: string;
+};
+
+export function aiGeneratePracticeExam(request: AiGeneratePracticeRequest) {
+  return post<AiGeneratePracticeResponse>({ action: 'generate-practice', ...request });
+}

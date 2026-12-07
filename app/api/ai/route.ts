@@ -57,6 +57,21 @@ type GeminiPart =
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+/** Một câu hỏi trong báo cáo phân tích (gửi từ client sang AI). */
+type AiAnswer = {
+  questionLabel: string;
+  kind: string;
+  topic: string;
+  level: string;
+  studentAnswer: string;
+  correctAnswer: string;
+  correct: boolean;
+  points: number;
+  maxPoints: number;
+  timeSeconds?: number;
+  teacherExplanation?: string;
+};
+
 type AiDocument = {
   title?: string;
   content?: string;
@@ -65,7 +80,7 @@ type AiDocument = {
 };
 
 type GenerateBody = {
-  action: 'summarize' | 'chat' | 'generate-exam' | 'validate-key' | 'ocr' | 'regenerate-question' | 'generate-figure';
+  action: 'summarize' | 'chat' | 'generate-exam' | 'validate-key' | 'ocr' | 'regenerate-question' | 'generate-figure' | 'analyze-result' | 'generate-practice';
   apiKey?: string;
   documents?: AiDocument[];
   document?: AiDocument;
@@ -80,6 +95,20 @@ type GenerateBody = {
   content?: string;
   /** Nội dung các câu hiện có để AI tránh trùng lặp. */
   exclude?: string[];
+  /** Dùng cho action 'analyze-result': dữ liệu phân tích bài nộp. */
+  answers?: AiAnswer[];
+  /** Dùng cho action 'analyze-result': điểm số + thống kê nhanh. */
+  examTitle?: string;
+  studentScore?: number;
+  mcqCorrectCount?: number;
+  mcqCount?: number;
+  timeSpentSeconds?: number;
+  totalPoints?: number;
+  durationMinutes?: number;
+  /** Dùng cho action 'generate-practice': chủ đề cần luyện tập bù. */
+  topics?: string[];
+  count?: number;
+  difficulty?: string;
   options?: {
     subject?: string;
     grade?: number;
@@ -521,6 +550,28 @@ const REGENERATE_SYSTEM = [
   'Dựa CHÍNH XẠC trên nội dung tài liệu được cung cấp; không bịa kiến thức ngoài tài liệu khi không được phép.',
   'Đáp án phải chính xác; tự kiểm tra lại trước khi trả về.',
   'Không trùng với các câu hỏi đã có trong danh sách được cung cấp.',
+].join('\n');
+
+const ANALYZE_SYSTEM = [
+  'Bạn là trợ lý giáo dục AI chuyên phân tích điểm mất hoặc sai lầm học sinh.',
+  'Dựa trên kết quả làm bài (điểm số, đúng/sai từng câu, đáp án, thời gian trả lời), hãy viết một báo cáo chuyên sâu.',
+  'Trả về DUY NHẤT một object JSON theo cấu trúc sau, không thêm chữ nào ngoài JSON.',
+  '{',
+  '  "summary": { "headline": "Tóm tắt ngắn (điểm số + nhận định)", "overview": "Tổng quan", "strengths": ["điểm mạnh"], "weaknesses": ["điểm yếu"], "scoreComment": "Nhận xét", "confidence": "cao" },',
+  '  "skillBreakdown": [ { "topic": "chủ đề", "level": "nhận biết|thông hiểu|vận dụng|vận dụng cao", "total": số câu, "correct": số câu đúng, "accuracy": phần trăm, "averageTimeSeconds": số giây } ],',
+  '  "mistakePatterns": [ { "type": "knowledge-gap|misread|careless|time-pressure|guessing|unanswered", "label": "tên mô tả", "count": số câu, "share": "tỷ lệ phần trăm", "description": "giải thích", "questionLabels": ["Câu x"] } ],',
+  '  "questionExplanations": [ { "questionLabel": "Câu x", "topic": "chủ đề", "level": "mức độ", "studentAnswer": "câu trả lời học sinh", "correctAnswer": "đáp án đúng", "isCorrect": boolean, "whyWrong": "lý do sai", "correctSteps": ["bước giải"], "trap": "bẫy câu hỏi", "memoryTip": "mẹo ghi nhớ" } ],',
+  '  "studyPlan": { "priorityGaps": [ { "rank": number, "topic": "string", "reason": "string", "action": "string", "expectedGain": "string" } ], "schedule": [ { "day": "Ngày x", "minutes": number, "focus": "string", "tasks": ["string"] } ], "nextPracticeFocus": ["chủ đề"] }',
+  '}',
+].join('\n');
+
+const PRACTICE_SYSTEM = [
+  'Bạn là giáo viên tạo BÀI LUYỆT TẬP BÙ cho học sinh.',
+  'Học sinh vừa hoàn thành một bài kiểm tra và có những lỗ hổng về chủ đề.',
+  'Hãy tạo MỘT bài luyện tập mới gồm 5-8 câu hỏi mới, xoáy vào các chủ đề yếu.',
+  'Câu hỏi có thể theo các loại: trắc nghiệm (options + correctIndex), trả lời ngắn (answer nhiều biến thể), mở rộng (multi-mcq / true-false / fill-blank / calculation), tự luận (subParts + rubric).',
+  'Mỗi câu hỏi phải có: content, kind, topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points; kèm đáp án tương ứng (correctIndex / correctIndexes / statements / blanks / answer / subParts).',
+  'Trả về DUY NHẤT một object JSON có cấu trúc: { "questions": [ ...các câu hỏi ở đúng cấu trúc câu hỏi đã quy ước... ] }',
 ].join('\n');
 
 /* ------------------------------ Helpers ghép tài liệu ------------------------------ */
@@ -1100,8 +1151,7 @@ export async function POST(request: NextRequest) {
       const content = (body.content || '').trim();
       if (!content) {
         return Response.json({ ok: false, message: 'Thiếu nội dung câu hỏi cần vẽ hình.' }, { status: 400 });
-      }
-      const documents = Array.isArray(body.documents) ? body.documents : [];
+      }      const documents = Array.isArray(body.documents) ? body.documents : [];
       const parts: GeminiPart[] = [];
       if (documents.length > 0) {
         parts.push(...documentSection(documents));
@@ -1135,6 +1185,73 @@ export async function POST(request: NextRequest) {
         return Response.json({ ok: false, message: 'AI xác định câu này không cần hình minh họa, hoặc không vẽ được hình phù hợp.' });
       }
       return Response.json({ ok: true, figureSvg });
+    }
+
+    if (body.action === 'analyze-result') {
+      const answers = Array.isArray(body.answers) ? body.answers : [];
+      if (answers.length === 0) {
+        return Response.json({ ok: false, message: 'Thiếu dữ liệu câu trả lời để phân tích.' }, { status: 400 });
+      }
+      const diagnosticText = [
+        `Đề kiểm tra: ${body.examTitle || 'Bài làm không rõ tên'}`,
+        `Môn học: ${body.subject || 'Chung'}`,
+        `Khối lớp: ${body.grade ?? '—'}`,
+        `Tổng điểm: ${body.totalPoints ?? 0}`,
+        `Thời lượng: ${body.durationMinutes ?? 0} phút`,
+        `Điểm số học sinh: ${body.studentScore ?? 0}`,
+        `Câu trắc nghiệm: ${body.mcqCount ?? 0} câu (đúng ${body.mcqCorrectCount ?? 0})`,
+        `Thời gian dùng bài: ${body.timeSpentSeconds ?? 0} giây`,
+        '',
+        'CÁC CÂU HỎI (dạng: chỉ số, loại câu, chủ đề, mức độ, câu trả lời học sinh, đáp án đúng, đúng/sai, thời gian, lời giải):',
+        answers
+          .map((answer, index) => {
+            const time = answer.timeSeconds ? `Thời gian trả lời: ${answer.timeSeconds}s` : '';
+            const teacher = answer.teacherExplanation ? `Giải chi tiết: ${answer.teacherExplanation}` : '';
+            return `${index + 1}. [${answer.kind}] ${answer.questionLabel} — Chủ đề: ${answer.topic} — Mức độ: ${answer.level}. Học sinh trả lời: "${answer.studentAnswer}". Đáp án đúng: "${answer.correctAnswer}". Kết quả: ${answer.correct ? 'ĐÚNG' : 'SAI'}.${time ? ` ${time}` : ''}${teacher ? ` ${teacher}` : ''}`;
+          })
+          .join('\n'),
+      ].join('\n');
+      const aiText = await callGemini([{ text: diagnosticText }], ANALYZE_SYSTEM, true, 60_000, body.apiKey);
+      const aiReport = extractJson<Record<string, unknown>>(aiText);
+      const report: Record<string, unknown> = {
+        summary: (aiReport?.summary as Record<string, unknown>) ?? {},
+        skillBreakdown: Array.isArray(aiReport?.skillBreakdown) ? (aiReport.skillBreakdown as unknown[]) : [],
+        mistakePatterns: Array.isArray(aiReport?.mistakePatterns) ? (aiReport.mistakePatterns as unknown[]) : [],
+        questionExplanations: Array.isArray(aiReport?.questionExplanations) ? (aiReport.questionExplanations as unknown[]) : [],
+        studyPlan: (aiReport?.studyPlan as Record<string, unknown>) ?? { priorityGaps: [], schedule: [], nextPracticeFocus: [] },
+      };
+      return Response.json({ ok: true, report });
+    }
+
+    if (body.action === 'generate-practice') {
+      const examTitle = (body.examTitle || '').trim() || `Bài luyện tập bù - ${body.subject || 'Kiến thức'}`;
+      const topics = (Array.isArray(body.topics) ? body.topics : [])
+        .filter((topic) => typeof topic === 'string' && topic.trim().length > 0)
+        .slice(0, 4);
+      const difficulty = body.difficulty || 'trung bình';
+      const count = Math.min(8, Math.max(3, Math.round(body.count ?? 5)));
+      const practicePrompt = [
+        `Hãy tạo BÀI LUYỆT TẬP BÙ cho học sinh môn ${body.subject || 'Chung'} (khối lớp ${body.grade ?? '—'}).`,
+        topics.length > 0 ? `Các chủ đề lỗ hổng cần xoáy: ${topics.join(', ')}.` : '',
+        `Độ khó: ${difficulty}.`,
+        `Số câu cần tạo: ${count}.`,
+        'Mỗi câu cần: content, kind (trắc nghiệm | trả lời ngắn | mở rộng | tự luận), topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points, và trường đáp án tương ứng.',
+      ].filter(Boolean).join('\n');
+      let questions: Array<Record<string, unknown>> = [];
+      let lastParseError: Error | null = null;
+      for (let attempt = 0; attempt < 2 && questions.length === 0; attempt += 1) {
+        const raw = await callGemini([{ text: practicePrompt }], PRACTICE_SYSTEM, true, 110_000, body.apiKey);
+        try {
+          const parsed = extractJson<{ questions?: Array<Record<string, unknown>> }>(raw);
+          questions = Array.isArray(parsed?.questions) ? parsed.questions : [];
+        } catch (parseError) {
+          lastParseError = parseError instanceof Error ? parseError : new Error(String(parseError));
+        }
+      }
+      if (questions.length === 0) {
+        throw lastParseError ?? new Error('AI không tạo được bài luyện tập hợp lệ.');
+      }
+      return Response.json({ ok: true, examTitle, questions });
     }
 
     return Response.json({ ok: false, message: 'Hành động không được hỗ trợ.' }, { status: 400 });

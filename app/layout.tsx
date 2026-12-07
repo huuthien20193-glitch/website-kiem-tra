@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro } from 'next/font/google';
 import './globals.css';
+import { ThemeProvider } from '@/lib/theme';
 import { FeedbackProvider } from '@/components/ui/FeedbackProvider';
 
 /**
@@ -43,15 +44,27 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: '#059669',
+  // Đổi qua class `.dark` trên <html> qua localStorage — không hardcode scheme ở đây.
   colorScheme: 'light',
 };
 
+/**
+ * Script chạy trước hydration để áp dụng theme đã lưu (tránh flash trắng).
+ * Hỗ trợ 'light' | 'dark' | 'system' trong localStorage `tht_theme`.
+ */
+const themeInitScript = `(function(){try{var t=localStorage.getItem('tht_theme');var d=t==='dark'||(t!=='light'&&(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));var el=document.documentElement;el.classList.toggle('dark',d);var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=d?'dark':'light';}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // className của font đặt lên <html> để biến CSS --font-be-vietnam dùng được toàn trang.
     <html lang="vi" className={`h-full ${beVietnamPro.variable}`}>
+      <head>
+        <meta name="color-scheme" content="light" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full">
-        <FeedbackProvider>{children}</FeedbackProvider>
+        <ThemeProvider>
+          <FeedbackProvider>{children}</FeedbackProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

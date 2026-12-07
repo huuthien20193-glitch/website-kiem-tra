@@ -280,6 +280,8 @@ export type SubmissionRow = {
   status: string
   submitted_at: string
   time_spent_seconds: number | null
+  /** Thời gian (giây) dành cho từng câu — cột mới có thể chưa tồn tại trên schema cũ. */
+  question_timings?: Record<string, number> | null
 }
 
 export function mapSubmissionToRow(submission: Submission) {
@@ -305,6 +307,7 @@ export function mapSubmissionToRow(submission: Submission) {
     status: submission.status,
     submitted_at: toIsoTimestamp(submission.submittedAt),
     time_spent_seconds: submission.timeSpentSeconds ?? 0,
+    question_timings: submission.questionTimings ?? null,
   }
 }
 
@@ -331,6 +334,7 @@ export function mapRowToSubmission(row: SubmissionRow): Submission {
     status: row.status,
     submittedAt: formatTimestamp(row.submitted_at),
     timeSpentSeconds: row.time_spent_seconds ?? 0,
+    questionTimings: row.question_timings ?? undefined,
   })
 }
 
@@ -381,7 +385,7 @@ export async function insertSubmissionToCloud(
   let currentRow: Record<string, unknown> = { ...(row as Record<string, unknown>) }
   // Bảng cũ có thể chưa có các cột mới (short_answer_details / mcq_explanation_* / extra_details).
   // Thử bỏ dần từng cột bị thiếu trong thông báo lỗi cho tới khi insert thành công.
-  const optionalColumns = ['extra_details', 'short_answer_details', 'mcq_questions', 'mcq_explanation_enabled', 'mcq_explanations'] as const
+  const optionalColumns = ['extra_details', 'short_answer_details', 'mcq_questions', 'mcq_explanation_enabled', 'mcq_explanations', 'question_timings'] as const
   const first = await supabase.from('submissions').insert(currentRow)
   let error = first.error
   let guard = 0
@@ -427,7 +431,7 @@ export async function updateSubmissionInCloud(
     id: submission.id,
     ...(mapSubmissionToRow(submission) as Record<string, unknown>),
   }
-  const optionalColumns = ['extra_details', 'short_answer_details', 'mcq_questions', 'mcq_explanation_enabled', 'mcq_explanations'] as const
+  const optionalColumns = ['extra_details', 'short_answer_details', 'mcq_questions', 'mcq_explanation_enabled', 'mcq_explanations', 'question_timings'] as const
 
   const first = await supabase.from('submissions').upsert(currentRow, { onConflict: 'id' })
   let error = first.error

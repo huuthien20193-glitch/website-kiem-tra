@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -10,24 +10,122 @@ import {
   KeyRound,
   Lightbulb,
   Printer,
-  Trophy,
   X,
-} from 'lucide-react';
-import type { Exam, ExamAnswerKey, Submission } from '@/lib/types';
+} from 'lucide-react';import type { Exam, ExamAnswerKey, Submission } from '@/lib/types';
 import { EXTRA_KIND_LABELS, OPTION_LABELS } from '@/lib/types';
 import { loadExams } from '@/lib/storage';
 import { fetchExamFromCloud } from '@/lib/supabase';
+import { aiAnalyzeResult, aiGeneratePracticeExam } from '@/lib/ai';
+import { analyzeDiagnostically, buildDiagnosticInput } from '@/lib/diagnostic';
+import type { DiagnosticReport } from '@/lib/diagnostic';
 import { cn, formatNumber, isPending, progressPercent } from '@/lib/utils';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { DiagnosticPanel } from '@/components/student/DiagnosticPanel';
 
 type ExamResultProps = {
   submission: Submission;
   onBack: () => void;
+  /** Mở bài luyện tập bù do AI tạo từ lỗ hổng của bài nộp này (chế độ ôn tập). */
+  onPracticeExam?: (exam: Exam) => void;
 };
 
-export function ExamResult({ submission, onBack }: ExamResultProps) {
+export function buildPracticeExamFromQuestions(input: {
+  examTitle: string;
+  subject: string;
+  grade?: number;
+  topics: string[];
+  questions: Array<Record<string, unknown>>;
+}): Exam | null {
+  const mcqQuestions: NonNullable<Exam['mcqQuestions']> = [];
+  const mcqCorrectIndexes: number[] = [];
+  const shortAnswerQuestions: Exam['shortAnswerQuestions'] = [];
+  const essayQuestions: Exam['essayQuestions'] = [];
+
+  for (const question of input.questions) {
+    const kind = typeof question.kind === 'string' ? question.kind : '';
+    const content = typeof question.content === 'string' ? question.content : '';
+    const topic = typeof question.topic === 'string' && question.topic ? question.topic : input.topics[0] ?? 'Chung';
+    const level = typeof question.level === 'string' && question.level ? question.level : 'thông hiểu';
+    const points = Number(question.points) || 2;
+
+    if (kind === 'mcq') {
+      const options = Array.isArray(question.options) ? (question.options as unknown[]).map((option) => String(option)) : [];
+      const correctIndex = Number(question.correctIndex ?? 0);
+      const fallbackOptions = ['A. Chọn phương án đúng', 'B. Chọn phương án đúng', 'C. Chọn phương án đúng', 'D. Chọn phương án đúng'];
+      mcqQuestions.push({
+        content,
+        options: options.length > 0 ? options : fallbackOptions,
+        topic,
+        level,
+      });
+      mcqCorrectIndexes.push(Number.isFinite(correctIndex) && correctIndex >= 0 ? correctIndex : 0);
+      continue;
+    }
+
+    if (kind === 'short') {
+      shortAnswerQuestions.push({
+        id: `ai-${shortAnswerQuestions.length + 1}`,
+        questionLabel: `Câu ${shortAnswerQuestions.length + 1}`,
+        points,
+        content,
+        answer: typeof question.answer === 'string' ? question.answer : '',
+      });
+      continue;
+    }
+
+    if (kind === 'essay') {
+      const subParts: Exam['essayQuestions'][number]['subParts'] = Array.isArray(question.subParts)
+        ? (question.subParts as Array<{ label?: string; content?: string; points?: number }>).map((part, partIndex) => ({
+            label: String(part?.label ?? `Ý ${partIndex + 1}`),
+            content: String(part?.content ?? ''),
+            points: Number(part?.points) || points,
+          }))
+        : [{ label: 'Trả lời', content, points }];
+      essayQuestions.push({
+        id: `ai-essay-${essayQuestions.length + 1}`,
+        questionLabel: `Câu ${essayQuestions.length + 1}`,
+        points,
+        subParts,
+        topic,
+        level,
+      });
+    }
+  }
+
+  const mcqCount = mcqQuestions.length;
+  if (mcqCount === 0 && shortAnswerQuestions.length === 0 && essayQuestions.length === 0) {
+    return null;
+  }
+
+  return {
+    id: `ai-practice-${Date.now()}`,
+    title: input.examTitle,
+    subject: input.subject,
+    grade: input.grade as Exam['grade'],
+    durationMinutes: 30,
+    totalPoints: Math.max(2, mcqCount * 2 + shortAnswerQuestions.reduce((sum, question) => sum + question.points, 0) + essayQuestions.reduce((sum, question) => sum + question.points, 0)),
+    type: 'practice',
+    status: 'Đã xuất bản',
+    mcqImages: [],
+    mcqCount,
+    mcqPointPerQ: 2,
+    mcqAnswers: mcqCorrectIndexes,
+    mcqQuestions: mcqQuestions.length > 0 ? mcqQuestions : [],
+    shortAnswerQuestions,
+    essayQuestions,
+    extraQuestions: [],
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultProps) {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [answerKey, setAnswerKey] = useState<ExamAnswerKey | null>(null);
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [aiReport, setAiReport] = useState<DiagnosticReport | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [generatingPractice, setGeneratingPractice] = useState(false);
 
   // Đáp án có thể được giáo viên công bố sau khi học sinh đã nộp bài,
   // nên phải tải đề mới nhất từ máy chủ (dự phòng dữ liệu local).
@@ -42,15 +140,17 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
         console.error('Không thể tải đáp án từ máy chủ:', error);
       }
       if (cancelled) return;
-      if (cloudExam?.answerKey) {
-        setAnswerKey(cloudExam.answerKey);
+      if (cloudExam) {
+        setExam(cloudExam);
+        if (cloudExam.answerKey) setAnswerKey(cloudExam.answerKey);
         return;
       }
 
       const localExam =
         typeof window !== 'undefined'
-          ? loadExams().find((exam) => exam.id === submission.examId)
+          ? loadExams().find((item) => item.id === submission.examId)
           : undefined;
+      if (!cancelled && localExam) setExam(localExam);
       if (!cancelled && localExam?.answerKey) setAnswerKey(localExam.answerKey);
     };
 
@@ -76,9 +176,96 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
   const getExplanation = (index: number) => submission.mcqExplanations?.[index];
   const hasExtras = extraDetails.length > 0;
 
+  const scoreRingRadius = 52;
+  const scoreRingCircumference = 2 * Math.PI * scoreRingRadius;
+  const scorePercent = exam && exam.totalPoints > 0 ? Math.round((submission.score / exam.totalPoints) * 100) : 0;
+
+  const diagnosticAnswers = useMemo(() => {
+    if (!exam) return [];
+    try {
+      return buildDiagnosticInput(submission, exam).answers;
+    } catch {
+      return [];
+    }
+  }, [exam, submission]);
+
+  const localDiagnostic = useMemo<DiagnosticReport | null>(() => {
+    if (!exam) return null;
+    try {
+      return analyzeDiagnostically(buildDiagnosticInput(submission, exam));
+    } catch {
+      return null;
+    }
+  }, [exam, submission]);
+
+  const diagnosticReport = aiReport ?? localDiagnostic;
+
+  const focusTopics = useMemo(() => {
+    const topics = new Set<string>();
+    localDiagnostic?.studyPlan?.nextPracticeFocus?.forEach((topic) => topics.add(topic));
+    localDiagnostic?.skillBreakdown?.forEach((stat) => {
+      if (stat.accuracy < 70) topics.add(stat.topic);
+    });
+    return [...topics];
+  }, [localDiagnostic]);
+
+  const handleRunAiAnalysis = async () => {
+    if (aiLoading || !exam) return;
+    setAiLoading(true);
+    try {
+      const response = await aiAnalyzeResult({
+        examTitle: submission.examTitle,
+        subject: exam.subject,
+        grade: exam.grade,
+        totalPoints: exam.totalPoints,
+        durationMinutes: exam.durationMinutes,
+        studentScore: submission.score,
+        mcqCorrectCount: submission.mcqCorrectCount,
+        mcqCount: submission.mcqCount,
+        timeSpentSeconds: submission.timeSpentSeconds,
+        answers: diagnosticAnswers,
+      });
+      if (response.report) {
+        setAiReport(response.report as unknown as DiagnosticReport);
+      }
+    } catch {
+      // Bỏ qua — vẫn hiển thị báo cáo phân tích local.
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleGeneratePractice = async () => {
+    if (generatingPractice || !exam || !onPracticeExam) return;
+    setGeneratingPractice(true);
+    try {
+      const response = await aiGeneratePracticeExam({
+        subject: exam.subject,
+        grade: exam.grade ?? 0,
+        topics: focusTopics,
+        count: 8,
+        difficulty: 'trung bình',
+        examTitle: `Bài luyện tập bù - ${exam.title}`,
+      });
+      const questions = Array.isArray(response.questions) ? response.questions : [];
+      const generated = buildPracticeExamFromQuestions({
+        examTitle: typeof response.examTitle === 'string' && response.examTitle ? response.examTitle : `Bài luyện tập bù - ${exam.title}`,
+        subject: exam.subject,
+        grade: exam.grade,
+        topics: focusTopics,
+        questions,
+      });
+      if (generated) onPracticeExam(generated);
+    } catch {
+      // Bỏ qua lỗi AI — không chặn kết quả.
+    } finally {
+      setGeneratingPractice(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 font-sans">
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur no-print">
+    <div className="min-h-screen bg-slate-100 font-sans dark:bg-slate-950 dark:text-slate-100">
+      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur no-print dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -96,7 +283,8 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
             <Printer className="size-4" />
             In kết quả
           </button>
-        </div>
+            <ThemeToggle />
+          </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 pb-16 sm:p-6 lg:p-8">
@@ -114,9 +302,21 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
             </div>
 
             <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-white/15">
-                <Trophy className="size-7" />
-              </span>
+              <svg viewBox="0 0 128 128" className="size-24 shrink-0 -rotate-90" role="img" aria-label={`Tỷ lệ phần trăm ${scorePercent}%`}>
+                <circle cx="64" cy="64" r={scoreRingRadius} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="10" />
+                <circle
+                  cx="64"
+                  cy="64"
+                  r={scoreRingRadius}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={scoreRingCircumference}
+                  strokeDashoffset={scoreRingCircumference * (1 - scorePercent / 100)}
+                  transform="rotate(-90 64 64)"
+                />
+              </svg>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-100/80">
                   {pending ? 'Điểm tạm tính' : 'Tổng điểm'}
@@ -125,6 +325,7 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
                   {formatNumber(submission.score)}
                   <span className="ml-1 text-sm font-bold text-emerald-100/80">điểm</span>
                 </p>
+                <p className="mt-1 text-xs font-bold text-emerald-50">{scorePercent}% thang điểm</p>
               </div>
             </div>
           </div>
@@ -573,6 +774,19 @@ export function ExamResult({ submission, onBack }: ExamResultProps) {
               ) : null}
             </div>
           </section>
+        ) : null}
+
+        {diagnosticReport ? (
+          <DiagnosticPanel
+            report={diagnosticReport}
+            exam={exam}
+            submission={submission}
+            aiReport={aiReport}
+            onRunAi={handleRunAiAnalysis}
+            aiLoading={aiLoading}
+            onGeneratePractice={handleGeneratePractice}
+            generatingPractice={generatingPractice}
+          />
         ) : null}
 
         {submission.mcqImages.length > 0 ? (
