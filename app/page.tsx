@@ -90,7 +90,7 @@ export default function LoginPage() {
           <BrandLogo light subtitle="Sư phạm Tin học · THTEDUexam" />
 
           <div className="max-w-lg animate-fade-up">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-300 shadow-[0_0_24px_-4px_rgba(52,211,153,0.4)]">
               <Sparkles className="size-3.5" />
               Nền tảng kiểm tra trực tuyến thế hệ mới
             </div>
@@ -114,7 +114,7 @@ export default function LoginPage() {
                 const Icon = feature.icon;
                 return (
                   <li key={feature.title} className="flex gap-3.5">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-emerald-300 ring-1 ring-white/10">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-emerald-300 ring-1 ring-white/10 shadow-[0_0_24px_-8px_rgba(52,211,153,0.4)]">
                       <Icon className="size-5" />
                     </span>
                     <div>
@@ -142,7 +142,7 @@ export default function LoginPage() {
 
         {/* Login panel */}
         <section className="flex items-center justify-center p-4 py-8 sm:p-6 lg:p-10">
-          <div className="w-full max-w-md animate-pop-in rounded-[2rem] border border-white/20 bg-white/95 p-6 shadow-2xl shadow-emerald-950/40 backdrop-blur-2xl sm:p-8">
+          <div className="w-full max-w-md animate-pop-in rounded-[2rem] border border-white/25 bg-white/95 p-6 shadow-2xl shadow-emerald-950/40 backdrop-blur-2xl shadow-[0_30px_90px_-30px_rgba(13,148,136,0.55)] sm:p-8">
             <div className="flex items-center justify-between lg:hidden">
               <BrandLogo compact />
               <BrandMark className="size-9" iconClassName="size-5" />
@@ -160,7 +160,7 @@ export default function LoginPage() {
                 onClick={() => switchRole('TEACHER')}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
                   role === 'TEACHER'
-                    ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-slate-200'
+                    ? 'bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 shadow-sm ring-1 ring-emerald-200'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -172,7 +172,7 @@ export default function LoginPage() {
                 onClick={() => switchRole('STUDENT')}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition ${
                   role === 'STUDENT'
-                    ? 'bg-white text-teal-700 shadow-sm ring-1 ring-slate-200'
+                    ? 'bg-gradient-to-r from-teal-50 to-emerald-50 text-teal-700 shadow-sm ring-1 ring-teal-200'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -237,7 +237,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:-translate-y-0.5 hover:from-emerald-700 hover:to-teal-700 hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {loading ? (
                     <>
@@ -280,7 +280,7 @@ export default function LoginPage() {
 
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/25 transition hover:from-teal-700 hover:to-emerald-700 active:scale-[0.98]"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/25 transition hover:-translate-y-0.5 hover:from-teal-700 hover:to-emerald-700 hover:shadow-xl active:scale-[0.98]"
                 >
                   <UserCheck className="size-4" />
                   Vào phòng thi ngay

@@ -40,6 +40,10 @@ export function GalaxyBackground() {
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const starCount = reduceMotion ? 260 : 700;
 
+    type ShootingStar = { x: number; y: number; vx: number; vy: number; life: number; len: number; hue: number };
+    let shootingStars: ShootingStar[] = [];
+    let shootingTimer = 40;
+
     const makeStar = (): Star => {
       // Thiên hà xoắn ốc: sao dồn vào nhân + ba nhánh xoắn + scatter.
       const armCount = 3;
@@ -167,6 +171,44 @@ export function GalaxyBackground() {
           ctx.arc(screenX, screenY, size * 2.4, 0, Math.PI * 2);
           ctx.fillStyle = `hsla(${star.hue}, 85%, 80%, ${alpha * 0.08})`;
           ctx.fill();
+        }
+      }
+
+      // Shooting stars: sao băng lướt qua thiên hà khi di chuyển chuột + không gian.
+      if (!reduceMotion) {
+        shootingTimer -= 1;
+        if (shootingTimer <= 0) {
+          shootingTimer = 80 + Math.random() * 200;
+          const speed = 5 + Math.random() * 5;
+          const slope = 0.35 + Math.random() * 0.45;
+          shootingStars.push({
+            x: Math.random() * width * 0.7,
+            y: Math.random() * height * 0.45,
+            vx: speed,
+            vy: speed * slope,
+            life: 1,
+            len: 60 + Math.random() * 90,
+            hue: 175 + Math.random() * 70,
+          });
+        }
+        shootingStars = shootingStars.filter((star) => star.life > 0);
+        for (const star of shootingStars) {
+          star.x += star.vx;
+          star.y += star.vy;
+          star.life -= 0.018;
+          const mag = Math.sqrt(star.vx * star.vx + star.vy * star.vy) || 1;
+          const tx = star.x - (star.vx * star.len) / mag;
+          const ty = star.y - (star.vy * star.len) / mag;
+          const grad = ctx.createLinearGradient(star.x, star.y, tx, ty);
+          grad.addColorStop(0, `hsla(${star.hue}, 90%, 85%, ${Math.max(0, star.life) * 0.85})`);
+          grad.addColorStop(1, 'transparent');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(star.x, star.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
         }
       }
 
