@@ -56,7 +56,7 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem('tht_theme')
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={`h-full ${beVietnamPro.variable}`}>
+    <html lang="vi" className={`h-full ${beVietnamPro.variable}`} suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="light" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
