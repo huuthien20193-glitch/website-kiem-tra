@@ -44,6 +44,28 @@ export function GalaxyBackground() {
     let shootingStars: ShootingStar[] = [];
     let shootingTimer = 40;
 
+    type Planet = {
+      orbitScale: number;
+      phase: number;
+      speed: number;
+      r: number;
+      hue: number;
+      sat: number;
+      light: number;
+      ring?: boolean;
+      ringTilt?: number;
+    };
+
+    // Các hành tinh trong thiên hà — quỹ đạo elip quanh nhân, shading + halo + vành.
+    const planets: Planet[] = [
+      { orbitScale: 0.58, phase: 0.35, speed: 0.11, r: 6, hue: 28, sat: 72, light: 55, ring: true, ringTilt: -0.5 },
+      { orbitScale: 0.42, phase: 1.7, speed: 0.15, r: 4, hue: 200, sat: 62, light: 62 },
+      { orbitScale: 0.78, phase: 3.1, speed: 0.08, r: 5, hue: 330, sat: 55, light: 65 },
+      { orbitScale: 0.9, phase: 4.4, speed: 0.06, r: 7, hue: 212, sat: 58, light: 52, ring: true, ringTilt: 0.45 },
+      { orbitScale: 0.66, phase: 5.4, speed: 0.1, r: 3.5, hue: 45, sat: 65, light: 62 },
+      { orbitScale: 1.02, phase: 2.4, speed: 0.045, r: 8, hue: 170, sat: 60, light: 55 },
+    ];
+
     const makeStar = (): Star => {
       // Thiên hà xoắn ốc: sao dồn vào nhân + ba nhánh xoắn + scatter.
       const armCount = 3;
@@ -171,6 +193,72 @@ export function GalaxyBackground() {
           ctx.arc(screenX, screenY, size * 2.4, 0, Math.PI * 2);
           ctx.fillStyle = `hsla(${star.hue}, 85%, 80%, ${alpha * 0.08})`;
           ctx.fill();
+        }
+      }
+
+      // Planets: các hành tinh xoay quanh nhân, shading + halo + vành (Saturn...), phản ứng nhẹ với chuột/scroll.
+      const planetCx = cx + shiftX * 0.25;
+      const planetCy = cy + shiftY * 0.25;
+      for (const planet of planets) {
+        const ang = time * planet.speed + planet.phase + pointer.x * 0.06 - scroll * 0.00015;
+        const orbitRadiusX = spreadX * planet.orbitScale * 0.5;
+        const orbitRadiusY = spreadY * planet.orbitScale * 0.5;
+        const px = planetCx + Math.cos(ang) * orbitRadiusX;
+        const py = planetCy + Math.sin(ang) * orbitRadiusY;
+        const radius = planet.r * (0.85 + planet.orbitScale * 0.12);
+
+        // Vành phía sau cơ thể (mặt trước vẽ trùm lên trên).
+        if (planet.ring) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(planet.ringTilt ?? -0.4);
+          ctx.scale(1, 0.3);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.75, 0, Math.PI * 2);
+          ctx.strokeStyle = `hsla(${planet.hue + 18}, 55%, 78%, 0.45)`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Halo nhẹ quanh hành tinh.
+        const halo = ctx.createRadialGradient(px, py, radius * 0.5, px, py, radius * 2.2);
+        halo.addColorStop(0, `hsla(${planet.hue}, 80%, ${planet.light + 15}%, 0.18)`);
+        halo.addColorStop(1, 'transparent');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(px, py, radius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cơ thể hành tinh với shading từ một light source.
+        const body = ctx.createRadialGradient(
+          px - radius * 0.4,
+          py - radius * 0.4,
+          radius * 0.12,
+          px,
+          py,
+          radius * 1.1,
+        );
+        body.addColorStop(0, `hsla(${planet.hue}, ${planet.sat}%, ${Math.min(92, planet.light + 28)}%, 1)`);
+        body.addColorStop(0.45, `hsla(${planet.hue}, ${planet.sat}%, ${planet.light}%, 1)`);
+        body.addColorStop(1, `hsla(${planet.hue}, ${planet.sat}%, ${Math.max(12, planet.light - 30)}%, 1)`);
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vành phía trước + phần shadow trên 1/4.
+        if (planet.ring) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(planet.ringTilt ?? -0.4);
+          ctx.scale(1, 0.3);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.75, -0.15, Math.PI - 0.1);
+          ctx.strokeStyle = `hsla(${planet.hue + 18}, 55%, 85%, 0.55)`;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
