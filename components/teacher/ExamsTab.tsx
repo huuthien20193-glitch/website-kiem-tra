@@ -816,7 +816,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
           {filtered.map((exam) => (
             <article
               key={exam.id}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-800 dark:hover:border-emerald-500/40"
             >
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 opacity-0 transition group-hover:opacity-100" />
 
@@ -927,20 +927,30 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
               <button
                 type="button"
                 onClick={() => onEditAnswerKey(exam)}
-                className="mt-3 flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-emerald-200 hover:bg-emerald-50/50"
+                className={cn(
+                  'mt-3 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition',
+                  exam.answerKey
+                    ? 'border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50'
+                    : 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700',
+                )}
               >
-                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <KeyRound className="size-3.5 text-emerald-600" />
-                  Đáp án công bố
+                <span
+                  className={cn(
+                    'flex items-center gap-1.5 text-xs font-bold',
+                    exam.answerKey ? 'text-slate-700' : 'text-white',
+                  )}
+                >
+                  <KeyRound className={cn('size-3.5', exam.answerKey ? 'text-emerald-600' : 'text-white')} />
+                  {exam.answerKey ? 'Đáp án công bố' : 'Soạn đáp án công bố'}
                 </span>
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-xs font-bold',
-                    exam.answerKey?.enabled
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : exam.answerKey
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-slate-100 text-slate-500',
+                    exam.answerKey
+                      ? exam.answerKey.enabled
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-700'
+                      : 'bg-white/20 text-white',
                   )}
                 >
                   {exam.answerKey?.enabled ? 'Đang bật' : exam.answerKey ? 'Đang ẩn' : 'Chưa đặt'}

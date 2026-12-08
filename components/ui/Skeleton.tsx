@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * aria-hidden vì đây chỉ là hiệu ứng hình, trình đọc màn hình không cần đọc.
  */
 export function Skeleton({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-lg bg-slate-200/80', className)} {...rest} />;
+  return <div aria-hidden="true" className={cn('animate-shimmer rounded-lg', className)} {...rest} />;
 }
 
 /** Skeleton cho hàng thẻ thống kê (như tab Bài nộp: 4 thẻ số liệu). */

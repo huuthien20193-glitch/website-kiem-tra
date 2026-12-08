@@ -6,6 +6,7 @@ import {
   Clock3,
   FileText,
   Inbox,
+  KeyRound,
   Plus,
   Sparkles,
   TrendingUp,
@@ -32,6 +33,7 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
       : 0;
   const uniqueStudents = new Set(submissions.map((submission) => `${submission.studentName}-${submission.studentClass}`)).size;
   const gradedPercent = progressPercent(graded, submissions.length);
+  const publishedAnswerKeys = exams.filter((exam) => exam.answerKey?.enabled).length;
 
   const stats = [
     {
@@ -75,14 +77,14 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
     <div className="space-y-7 animate-fade-up">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/10">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-600/10 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
             <Sparkles className="size-3.5" />
             {todayLabel()}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Xin chào, {teacherName} 👋
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
+            Xin chào, {teacherName}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             Quản lý đề kiểm tra, chấm trắc nghiệm tự động và theo dõi kết quả học sinh.
           </p>
         </div>
@@ -104,7 +106,7 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
               key={stat.label}
               type="button"
               onClick={stat.onClick}
-              className="group rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5"
+              className="group card-hover rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm dark:border-slate-800 dark:bg-slate-800"
             >
               <div className="flex items-start justify-between gap-3">
                 <span className={cn('flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md', stat.tone)}>
@@ -112,20 +114,46 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                 </span>
                 <ArrowRight className="size-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-emerald-500" />
               </div>
-              <p className="mt-4 text-2xl font-bold tracking-tight text-slate-900">{stat.value}</p>
-              <p className="text-sm font-semibold text-slate-600">{stat.label}</p>
-              <p className="mt-1 text-xs font-medium text-slate-500">{stat.hint}</p>
+              <p className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{stat.value}</p>
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{stat.label}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">{stat.hint}</p>
             </button>
           );
         })}
       </div>
 
+      <section className="flex flex-col gap-4 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50 to-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-emerald-500/30 dark:from-emerald-500/10 dark:via-teal-500/10 dark:to-slate-800">
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/20">
+            <KeyRound className="size-5" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Đáp án công bố cho học sinh</h2>
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
+              {exams.length === 0
+                ? 'Tạo đề kiểm tra trước, sau đó soạn đáp án để học sinh xem sau khi nộp bài.'
+                : publishedAnswerKeys > 0
+                  ? `${publishedAnswerKeys}/${exams.length} đề đã bật đáp án. Học sinh xem được ngay sau khi nộp bài.`
+                  : 'Chưa bật đáp án cho đề nào. Soạn đáp án để học sinh xem sau khi nộp bài.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate(exams.length === 0 ? 'create-exam' : 'answers')}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.98]"
+        >
+          {exams.length === 0 ? 'Tạo đề kiểm tra' : 'Soạn đáp án ngay'}
+          <ArrowRight className="size-4" />
+        </button>
+      </section>
+
       <div className="grid gap-6 xl:grid-cols-5">
-        <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm xl:col-span-3">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <section className="rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800 xl:col-span-3">
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-700 sm:px-6">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Bài nộp gần đây</h2>
-              <p className="text-xs font-medium text-slate-500">Danh sách học sinh vừa hoàn thành bài thi</p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Bài nộp gần đây</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Danh sách học sinh vừa hoàn thành bài thi</p>
             </div>
             <button
               type="button"
@@ -143,16 +171,16 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                 <Inbox className="size-6" />
               </span>
               <div>
-                <p className="text-sm font-bold text-slate-700">Chưa có bài nộp nào</p>
-                <p className="mt-1 text-xs text-slate-500">Khi học sinh nộp bài, kết quả sẽ xuất hiện tại đây.</p>
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Chưa có bài nộp nào</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Khi học sinh nộp bài, kết quả sẽ xuất hiện tại đây.</p>
               </div>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-700">
               {recentSubmissions.map((submission) => {
                 const pendingSubmission = isPending(submission.status);
                 return (
-                  <li key={submission.id} className="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50/70 sm:px-6">
+                  <li key={submission.id} className="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50/70 dark:hover:bg-slate-700/60 sm:px-6">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 text-xs font-bold text-white">
                       {initials(submission.studentName)}
                     </span>
@@ -241,7 +269,7 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                 </button>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-slate-100 dark:divide-slate-700">
                 {recentExams.map((exam) => (
                   <li key={exam.id}>
                     <button

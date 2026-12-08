@@ -7,6 +7,7 @@ import {
   BookOpen,
   FileText,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ import { clearSession, getSession, loadDocuments, loadExams, loadSubmissions, sa
 import { cn, formatNumber, isPending } from '@/lib/utils'
 import { downloadCsv } from '@/lib/export'
 import { BrandLogo } from '@/components/ui/Brand'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LoadingBlock } from '@/components/ui'
 import {
   createClient,
@@ -40,11 +42,13 @@ import { DocumentsTab } from '@/components/teacher/DocumentsTab'
 import { SubmissionsTab } from '@/components/teacher/SubmissionsTab'
 import { GradingModal } from '@/components/teacher/GradingModal'
 import { AnswerKeyModal } from '@/components/teacher/AnswerKeyModal'
+import { AnswerKeysTab } from '@/components/teacher/AnswerKeysTab'
 
 const NAV_ITEMS: Array<{ key: TeacherTab; label: string; icon: typeof LayoutDashboard; hint: string }> = [
   { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard, hint: 'Bảng điều khiển' },
   { key: 'documents', label: 'Tài liệu học tập', icon: BookOpen, hint: 'AI đọc & hỏi đáp' },
   { key: 'exams', label: 'Quản lý đề thi', icon: FileText, hint: 'Danh sách đề' },
+  { key: 'answers', label: 'Đáp án & lời giải', icon: KeyRound, hint: 'Công bố cho học sinh' },
   { key: 'create-exam', label: 'Tạo đề kiểm tra', icon: Plus, hint: 'AI soạn đề từ tài liệu' },
   { key: 'submissions', label: 'Kết quả & Chấm bài', icon: Award, hint: 'Bài nộp học sinh' },
 ]
@@ -58,6 +62,7 @@ export default function TeacherDashboard() {
   const session = isClient ? getSession() : { role: null as string | null, username: '' }
   const [activeTab, setActiveTab] = useState<TeacherTab>('overview')
   const [exams, setExams] = useState<Exam[]>([])
+  const [examsLoading, setExamsLoading] = useState(true)
   const [documents, setDocuments] = useState<TeacherDocument[]>([])
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [submissionsLoading, setSubmissionsLoading] = useState(true)
@@ -73,7 +78,8 @@ export default function TeacherDashboard() {
 
   // Tải danh sách đề thi: ưu tiên Supabase, dự phòng localStorage khi mất mạng.
   // Không bao giờ ghi đè danh sách đang có bằng dữ liệu local rỗng.
-  const fetchExams = async () => {
+  const fetchExams = async (silent = false) => {
+    if (!silent) setExamsLoading(true)
     try {
       const cloud = await fetchExamsFromCloud()
       if (cloud) {
@@ -83,6 +89,8 @@ export default function TeacherDashboard() {
       }
     } catch (error) {
       console.error('Lỗi khi tải đề thi:', error)
+    } finally {
+      if (!silent) setExamsLoading(false)
     }
     setExams((current) => {
       if (current.length > 0) return current
@@ -172,7 +180,7 @@ export default function TeacherDashboard() {
   // Tải lại dữ liệu khi quay lại tab trình duyệt
   useEffect(() => {
     const handleFocus = () => {
-      void fetchExams()
+      void fetchExams(true)
       void fetchSubmissions()
       void fetchDocuments()
     }
@@ -257,8 +265,9 @@ export default function TeacherDashboard() {
     if (!answerKeyExam) return false
 
     const hasContent = answerKey.text.trim().length > 0 || answerKey.images.length > 0
+    const currentExam = exams.find((item) => item.id === answerKeyExam.id) ?? answerKeyExam
     const updated: Exam = {
-      ...answerKeyExam,
+      ...currentExam,
       answerKey: hasContent ? answerKey : undefined,
     }
 
@@ -415,7 +424,7 @@ export default function TeacherDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-700">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-700 dark:bg-slate-950 dark:text-slate-200">
       {sidebarOpen ? (
         <button
           type="button"
@@ -496,6 +505,10 @@ export default function TeacherDashboard() {
           </nav>
 
           <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
+            <div className="mb-2 flex items-center justify-between rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Giao diện</span>
+              <ThemeToggle />
+            </div>
             <button
               type="button"
               onClick={() => router.push('/teacher/classes')}
@@ -525,7 +538,7 @@ export default function TeacherDashboard() {
       </aside>
 
       <div className="flex min-h-screen flex-col lg:pl-72">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -578,6 +591,15 @@ export default function TeacherDashboard() {
             />
           ) : null}
 
+          {activeTab === 'answers' ? (
+            <AnswerKeysTab
+              exams={exams}
+              isLoading={examsLoading}
+              onCreate={() => navigate('create-exam')}
+              onEdit={(exam) => setAnswerKeyExam(exam)}
+            />
+          ) : null}
+
           {activeTab === 'create-exam' ? (
             <CreateExamTab
               onCreate={handleCreateExam}
@@ -596,6 +618,14 @@ export default function TeacherDashboard() {
               onDelete={handleDeleteSubmission}
               onClearAll={handleClearAllSubmissions}
               onExport={handleExportCsv}
+              onEditAnswerKey={(submission) => {
+                const exam = exams.find((item) => item.id === submission.examId)
+                if (!exam) {
+                  toast.info('Không tìm thấy đề', 'Đề của bài nộp này có thể đã bị xóa khỏi hệ thống.')
+                  return
+                }
+                setAnswerKeyExam(exam)
+              }}
             />
           ) : null}
         </main>

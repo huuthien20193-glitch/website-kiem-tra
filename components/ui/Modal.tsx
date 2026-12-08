@@ -193,22 +193,22 @@ export function Modal({
         aria-label={!title && ariaLabel ? ariaLabel : undefined}
         tabIndex={-1}
         className={cn(
-          'flex max-h-[92dvh] w-full animate-pop-in flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none',
+          'flex max-h-[92dvh] w-full animate-pop-in flex-col overflow-hidden rounded-2xl bg-white shadow-2xl outline-none dark:bg-slate-900',
           SIZE_CLASSES[size],
         )}
       >
         {/* Phần đầu: icon (tùy chọn) + tiêu đề/mô tả hoặc khối header riêng, luôn có nút đóng */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
           <div className="flex min-w-0 items-start gap-3.5">
             {headerIcon ? <span className="shrink-0">{headerIcon}</span> : null}
             {header ?? (
               <div className="min-w-0">
                 {title ? (
-                  <h2 id={titleId} className="text-lg font-bold text-slate-900">
+                  <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-slate-100">
                     {title}
                   </h2>
                 ) : null}
-                {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
+                {description ? <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{description}</p> : null}
               </div>
             )}
           </div>
@@ -217,7 +217,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Đóng hộp thoại"
-              className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -229,7 +229,7 @@ export function Modal({
 
         {/* Phần chân: hàng nút hành động (tùy chọn) */}
         {footer ? (
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-800/60 sm:flex-row sm:items-center sm:justify-end sm:px-6">
             {footer}
           </div>
         ) : null}

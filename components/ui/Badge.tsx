@@ -24,7 +24,7 @@ export function Badge({ tone = 'slate', className, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ring-1',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide shadow-sm ring-1',
         TONE_CLASSES[tone],
         className,
       )}

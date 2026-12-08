@@ -1058,15 +1058,15 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
     <div className="space-y-6 animate-fade-up">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tạo đề kiểm tra mới</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Tạo đề kiểm tra mới</h1>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             Linh hoạt trắc nghiệm, trả lời ngắn và tự luận — có thể bỏ hẳn phần trắc nghiệm nếu muốn.
           </p>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className="self-start rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-50 sm:self-auto"
+          className="self-start rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 sm:self-auto"
         >
           Hủy bỏ
         </button>
@@ -1087,11 +1087,11 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         />
 
         {/* STEP 1 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
-          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800 dark:border-slate-800 dark:bg-slate-800">
+          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-700">
             <NumberBadge>1</NumberBadge>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Thông tin chung</h2>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Thông tin chung</h2>
               <p className="text-xs font-medium text-slate-500">Tên đề, môn học, thời gian và thang điểm</p>
             </div>
           </div>
@@ -1233,7 +1233,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 2 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
           <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-slate-100 pb-4">
             <NumberBadge>2</NumberBadge>
             <div className="min-w-0 flex-1">
@@ -1746,7 +1746,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* Câu hỏi dạng mở rộng: TN nhiều đáp án + Đúng/Sai */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
           <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
             <NumberBadge>3</NumberBadge>
             <div>
@@ -1770,7 +1770,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 4 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
           <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
             <NumberBadge>4</NumberBadge>
             <div>
@@ -2066,7 +2066,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 5 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
           <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
             <NumberBadge>5</NumberBadge>
             <div>

@@ -8,6 +8,7 @@ import {
   Clock3,
   Download,
   Inbox,
+  KeyRound,
   RefreshCw,
   Search,
   Trash2,
@@ -29,6 +30,8 @@ type SubmissionsTabProps = {
   onDelete: (id: string) => void
   onClearAll: () => void
   onExport: () => void
+  /** Mở hộp thoại soạn đáp án cho đề của bài nộp (tùy chọn). */
+  onEditAnswerKey?: (submission: Submission) => void
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -55,6 +58,7 @@ export function SubmissionsTab({
   onDelete,
   onClearAll,
   onExport,
+  onEditAnswerKey,
 }: SubmissionsTabProps) {
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -303,6 +307,17 @@ export function SubmissionsTab({
                         >
                           {isPending(submission.status) ? 'Chấm bài' : 'Xem chi tiết'}
                         </button>
+                        {onEditAnswerKey ? (
+                          <button
+                            type="button"
+                            onClick={() => onEditAnswerKey(submission)}
+                            className="ml-1 inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                            title="Soạn đáp án cho đề này"
+                          >
+                            <KeyRound className="size-3.5" />
+                            Đáp án
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => onDelete(submission.id)}
@@ -340,6 +355,17 @@ export function SubmissionsTab({
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <StatusBadge status={submission.status} />
                         <div className="flex items-center gap-1">
+                          {onEditAnswerKey ? (
+                            <button
+                              type="button"
+                              onClick={() => onEditAnswerKey(submission)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs font-bold text-emerald-700"
+                              title="Soạn đáp án cho đề này"
+                            >
+                              <KeyRound className="size-3.5" />
+                              Đáp án
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => onGrade(submission)}

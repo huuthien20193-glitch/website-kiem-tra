@@ -57,23 +57,23 @@ const ConfirmContext = createContext<ConfirmApi | null>(null);
 const TOAST_STYLES: Record<ToastKind, { icon: typeof CircleCheck; wrap: string; iconWrap: string }> = {
   success: {
     icon: CircleCheck,
-    wrap: 'border-emerald-200/80 bg-white',
-    iconWrap: 'bg-emerald-100 text-emerald-600',
+    wrap: 'border-emerald-200/80 bg-white dark:border-emerald-500/30 dark:bg-slate-900',
+    iconWrap: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
   },
   error: {
     icon: CircleX,
-    wrap: 'border-rose-200/80 bg-white',
-    iconWrap: 'bg-rose-100 text-rose-600',
+    wrap: 'border-rose-200/80 bg-white dark:border-rose-500/30 dark:bg-slate-900',
+    iconWrap: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300',
   },
   warning: {
     icon: TriangleAlert,
-    wrap: 'border-amber-200/80 bg-white',
-    iconWrap: 'bg-amber-100 text-amber-600',
+    wrap: 'border-amber-200/80 bg-white dark:border-amber-500/30 dark:bg-slate-900',
+    iconWrap: 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
   },
   info: {
     icon: Info,
-    wrap: 'border-sky-200/80 bg-white',
-    iconWrap: 'bg-sky-100 text-sky-600',
+    wrap: 'border-sky-200/80 bg-white dark:border-sky-500/30 dark:bg-slate-900',
+    iconWrap: 'bg-sky-100 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300',
   },
 };
 
@@ -172,7 +172,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 key={toast.id}
                 role="status"
                 className={cn(
-                  'pointer-events-auto flex w-full items-start gap-3 rounded-2xl border p-4 shadow-xl shadow-slate-900/10 animate-toast-in sm:w-[380px]',
+                  'pointer-events-auto flex w-full items-start gap-3 rounded-2xl border p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md animate-toast-in dark:shadow-black/30 sm:w-[380px]',
                   style.wrap,
                 )}
               >
@@ -180,15 +180,15 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                   <Icon className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="text-sm font-bold text-slate-900">{toast.title}</p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{toast.title}</p>
                   {toast.message ? (
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{toast.message}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{toast.message}</p>
                   ) : null}
                 </div>
                 <button
                   type="button"
                   onClick={() => dismiss(toast.id)}
-                  className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
+                  className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   aria-label="Đóng thông báo"
                 >
                   <X className="size-4" />
@@ -233,7 +233,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           >
             {confirmState.options.message ? (
               <div className="px-5 py-5 sm:px-6">
-                <p className="text-sm leading-relaxed text-slate-600">{confirmState.options.message}</p>
+                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{confirmState.options.message}</p>
               </div>
             ) : null}
           </Modal>
