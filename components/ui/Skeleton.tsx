@@ -15,7 +15,7 @@ export function StatsRowSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="mt-3 h-8 w-16" />
         </div>
@@ -31,7 +31,7 @@ export function ListSkeleton({ count = 5 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+          className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
         >
           <Skeleton className="size-10 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -50,7 +50,7 @@ export function GridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <Skeleton className="size-10 rounded-2xl" />
           <Skeleton className="mt-3 h-4 w-2/3" />
           <Skeleton className="mt-2 h-3 w-1/3" />
@@ -64,10 +64,10 @@ export function GridSkeleton({ count = 6 }: { count?: number }) {
 /** Màn hình chờ toàn trang (kiểm tra đăng nhập, chuyển hướng) — vòng xoay + dòng chữ. */
 export function LoadingBlock({ label = 'Đang tải...' }: { label?: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6" role="status" aria-live="polite">
-      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-        <LoaderCircle className="size-5 animate-spin text-emerald-600" aria-hidden="true" />
-        <span className="text-sm font-semibold text-slate-600">{label}</span>
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950" role="status" aria-live="polite">
+      <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <LoaderCircle className="size-5 animate-spin text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{label}</span>
       </div>
     </div>
   );

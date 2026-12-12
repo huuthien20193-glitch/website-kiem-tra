@@ -1,6 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { Exam, Submission, TeacherClass, TeacherDocument } from './types'
 import { normalizeExam, normalizeSubmission } from './storage'
+import { parseDocumentContent } from './documents'
 
 export function createClient() {
   if (typeof window === 'undefined') return null
@@ -177,16 +178,22 @@ export type DocumentRow = {
 export function mapRowToDocument(row: DocumentRow): TeacherDocument {
   const rawType = row.file_type
   const fileType =
-    rawType === 'pdf' || rawType === 'docx' || rawType === 'image' ? rawType : 'text'
+    rawType === 'pdf' || rawType === 'docx' || rawType === 'pptx' || rawType === 'image' ? rawType : 'text'
+  const content = row.content ?? ''
+  const analyzed = parseDocumentContent(content)
   return {
     id: String(row.id),
     title: row.title || 'Tài liệu chưa đặt tên',
     fileName: row.file_name ?? '',
     fileType,
     fileSize: row.file_size ?? 0,
-    content: row.content ?? '',
+    content,
     imageData: row.image_data ?? undefined,
     pdfData: row.pdf_data ?? undefined,
+    pageCount: analyzed.pages.length > 0 ? analyzed.pages.length : undefined,
+    pages: analyzed.pages.length > 0 ? analyzed.pages : undefined,
+    detected: analyzed.detected,
+    warnings: analyzed.warnings,
     summary: row.summary ?? undefined,
     createdAt: row.created_at ?? undefined,
   }

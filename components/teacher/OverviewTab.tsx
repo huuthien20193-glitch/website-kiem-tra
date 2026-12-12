@@ -91,7 +91,7 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
         <button
           type="button"
           onClick={() => onNavigate('create-exam')}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98]"
+          className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98]"
         >
           <Plus className="size-4" />
           Tạo đề kiểm tra
@@ -155,19 +155,19 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Bài nộp gần đây</h2>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Danh sách học sinh vừa hoàn thành bài thi</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('submissions')}
-              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
-            >
-              Xem tất cả
-              <ArrowRight className="size-3.5" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('submissions')}
+                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
+              >
+                Xem tất cả
+                <ArrowRight className="size-3.5" />
+              </button>
+            </div>
 
           {recentSubmissions.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400">
                 <Inbox className="size-6" />
               </span>
               <div>
@@ -185,14 +185,14 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                       {initials(submission.studentName)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-900">{submission.studentName}</p>
-                      <p className="truncate text-xs font-medium text-slate-500">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">{submission.studentName}</p>
+                      <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                         {submission.studentClass} · {submission.examTitle}
                       </p>
                     </div>
                     <div className="hidden text-right sm:block">
-                      <p className="text-sm font-bold text-emerald-600">{formatNumber(submission.score)}đ</p>
-                      <p className={cn('text-xs font-bold', pendingSubmission ? 'text-amber-600' : 'text-emerald-600')}>
+                      <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{formatNumber(submission.score)}đ</p>
+                      <p className={cn('text-xs font-bold', pendingSubmission ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400')}>
                         {pendingSubmission ? 'Chờ chấm' : 'Hoàn tất'}
                       </p>
                     </div>
@@ -203,7 +203,7 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                         'shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition',
                         pendingSubmission
                           ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600',
                       )}
                     >
                       {pendingSubmission ? 'Chấm bài' : 'Xem'}
@@ -216,24 +216,24 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
         </section>
 
         <div className="space-y-6 xl:col-span-2">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-800">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Tiến độ chấm bài</h2>
-                <p className="text-xs font-medium text-slate-500">Tự luận cần giáo viên xử lý</p>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Tiến độ chấm bài</h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tự luận cần giáo viên xử lý</p>
               </div>
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+              <span className="flex size-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
                 <Award className="size-5" />
               </span>
             </div>
 
             <div className="mt-5 flex items-end justify-between">
-              <p className="text-3xl font-bold text-slate-900">{gradedPercent}%</p>
-              <p className="pb-1 text-xs font-semibold text-slate-500">
+              <p className="text-3xl font-bold text-slate-900 dark:text-slate-100">{gradedPercent}%</p>
+              <p className="pb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {graded}/{submissions.length || 0} bài
               </p>
             </div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
                 style={{ width: `${gradedPercent}%` }}
@@ -241,29 +241,29 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-amber-50 p-3">
-                <p className="text-lg font-bold text-amber-700">{pending.length}</p>
-                <p className="text-xs font-bold uppercase tracking-wide text-amber-600">Chờ chấm</p>
+              <div className="rounded-2xl bg-amber-50 p-3 dark:bg-amber-500/15">
+                <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{pending.length}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">Chờ chấm</p>
               </div>
-              <div className="rounded-2xl bg-emerald-50 p-3">
-                <p className="text-lg font-bold text-emerald-700">{graded}</p>
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-600">Hoàn tất</p>
+              <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-500/15">
+                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">{graded}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Hoàn tất</p>
               </div>
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-bold text-slate-900">Đề kiểm tra gần đây</h2>
-              <Users className="size-4 text-slate-300" />
+          <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-700">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Đề kiểm tra gần đây</h2>
+              <Users className="size-4 text-slate-300 dark:text-slate-600" />
             </div>
             {recentExams.length === 0 ? (
               <div className="px-5 py-8 text-center">
-                <p className="text-xs font-semibold text-slate-500">Chưa có đề kiểm tra nào.</p>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Chưa có đề kiểm tra nào.</p>
                 <button
                   type="button"
                   onClick={() => onNavigate('create-exam')}
-                  className="mt-3 text-xs font-bold text-emerald-700 hover:underline"
+                  className="mt-3 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
                   Tạo đề đầu tiên →
                 </button>
@@ -275,20 +275,20 @@ export function OverviewTab({ exams, submissions, teacherName, onNavigate, onGra
                     <button
                       type="button"
                       onClick={() => onNavigate('exams')}
-                      className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50"
+                      className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-700/60"
                     >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
                         <FileText className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-slate-800">{exam.title}</span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                        <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">{exam.title}</span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                           <span className={cn('rounded-full px-1.5 py-0.5 ring-1', subjectStyle(exam.subject))}>{exam.subject}</span>
                           <span>· {gradeLabel(exam.grade)}</span>
                           <span>· {exam.durationMinutes} phút</span>
                         </span>
                       </span>
-                      <ArrowRight className="size-3.5 text-slate-300" />
+                      <ArrowRight className="size-3.5 text-slate-300 dark:text-slate-500" />
                     </button>
                   </li>
                 ))}

@@ -23,18 +23,18 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       : '';
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6 font-sans">
-      <div className="w-full max-w-md rounded-2xl border border-rose-200/80 bg-white p-8 text-center shadow-sm">
-        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6 font-sans dark:bg-slate-950">
+      <div className="w-full max-w-md rounded-2xl border border-rose-200/80 bg-white p-8 text-center shadow-sm dark:border-rose-500/30 dark:bg-slate-900">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
           <CircleAlert className="size-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-4 text-lg font-bold text-slate-900">Đã xảy ra lỗi</h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <h1 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-100">Đã xảy ra lỗi</h1>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Hệ thống gặp sự cố khi hiển thị trang này. Bạn có thể thử tải lại — bài làm nháp trên thiết bị
           vẫn được giữ nguyên.
         </p>
         {digest ? (
-          <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs text-slate-500">
+          <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             Mã lỗi: {digest}
           </p>
         ) : null}

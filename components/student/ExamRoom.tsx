@@ -291,8 +291,9 @@ export function ExamRoom({
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [practiceFinished, setPracticeFinished] = useState(false);
   const [practiceStats, setPracticeStats] = useState<PracticeStats>(EMPTY_PRACTICE_STATS);
+  const [generatingPractice, setGeneratingPractice] = useState(false);
   const [shortChecks, setShortChecks] = useState<Record<string, { correct: boolean; answer: string }>>({});
-  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [activeIndex, setActiveIndex] = useState<number>(restored.activeStep);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const answersRef = useRef<Record<number, number>>(restored.mcqAnswers);
@@ -349,7 +350,9 @@ export function ExamRoom({
       if (nowTs - last >= 1000) {
         lastTickRef.current = nowTs;
         const key = stepKeyRef.current;
-        setTimings((current) => ({ ...current, [key]: (current[key] || 0) + 1 }));
+        if (key) {
+          setTimings((current) => ({ ...current, [key]: (current[key] || 0) + 1 }));
+        }
       }
       if (remaining <= 0) {
         clearInterval(timer);
@@ -409,7 +412,7 @@ export function ExamRoom({
         shortAnswersRef.current,
         imagesRef.current,
         extraAnswersRef.current,
-        timings,
+        timingsRef.current,
       ),
       timeSpentSeconds: Math.max(0, totalSeconds - timeLeft),
     };
@@ -590,12 +593,24 @@ export function ExamRoom({
     }
 
     let correctShort = 0;
+    const wrongShorts: PracticeWrongItem[] = [];
     const shortScore = exam.shortAnswerQuestions.reduce((sum, question) => {
-      const isCorrect = answerMatches(shortAnswers[String(question.id)] || '', question.answer);
+      const studentAns = (shortAnswers[String(question.id)] || '').trim();
+      const isCorrect = answerMatches(studentAns, question.answer);
       if (isCorrect) {
         correctShort += 1;
         return sum + question.points;
       }
+      wrongShorts.push({
+        key: `short:${String(question.id)}`,
+        label: question.questionLabel,
+        kind: question.kind ?? 'short',
+        topic: question.topic || 'Chưa phân loại',
+        level: question.level || 'thông hiểu',
+        studentAnswer: studentAns || 'Bỏ trống',
+        correctAnswer: question.answer,
+        topicKey: question.topic || `short:${String(question.id)}`,
+      });
       return sum;
     }, 0);
 
@@ -613,14 +628,19 @@ export function ExamRoom({
         kind: item.detail.kind,
         topic: item.detail.topic || 'Chưa phân loại',
         level: item.detail.level || 'thông hiểu',
-        studentAnswer: item.detail.studentAnswer,
+        studentAnswer: item.detail.studentAnswer || 'Bỏ trống',
         correctAnswer: item.detail.correctAnswer,
         topicKey: item.detail.topic || `extra:${String(item.detail.questionId)}`,
       });
     }
 
+    const practiceMaxPoints = round1(
+      exam.mcqCount * (exam.mcqPointPerQ || 0) +
+        extraQuestions.reduce((sum, q) => sum + (q.points || 0), 0) +
+        exam.shortAnswerQuestions.reduce((sum, q) => sum + (q.points || 0), 0),
+    );
     const finalScore = round1(correctMcq * (exam.mcqPointPerQ || 0) + extraScore + shortScore);
-    const allWrong = [...wrong, ...wrongExtras];
+    const allWrong = [...wrong, ...wrongExtras, ...wrongShorts];
     setPracticeStats({ score: finalScore, correct: { mcq: correctMcq, short: correctShort, extra: extraCorrect }, wrong: allWrong });
     setPracticeFinished(true);
     sessionStorage.setItem(
@@ -633,8 +653,8 @@ export function ExamRoom({
         extraCount: extraQuestions.length,
         shortCount: exam.shortAnswerQuestions.length,
         score: finalScore,
-        totalPoints: exam.totalPoints,
-        percent: Math.round((finalScore / (exam.totalPoints || 1)) * 100),
+        totalPoints: practiceMaxPoints || exam.totalPoints,
+        percent: Math.round((finalScore / (practiceMaxPoints || exam.totalPoints || 1)) * 100),
         studentName,
         studentClass,
         finishedAt: new Date().toLocaleString('vi-VN'),
@@ -702,14 +722,14 @@ export function ExamRoom({
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className={cn('hidden rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 sm:inline-flex', subjectStyle(exam.subject))}>
+              <span className={cn('hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 md:inline-flex', subjectStyle(exam.subject))}>
                 {exam.subject}
               </span>
-              <span className="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-600/10 sm:inline-flex dark:bg-indigo-500/10 dark:text-indigo-300">
+              <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-600/10 md:inline-flex dark:bg-indigo-500/10 dark:text-indigo-300">
                 {gradeLabel(exam.grade)}
               </span>
               {practiceMode ? (
-                <span className="hidden rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 sm:inline-flex bg-teal-50 text-teal-700 ring-teal-600/10 dark:bg-teal-500/10 dark:text-teal-300">
+                <span className="hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ring-1 sm:inline-flex bg-teal-50 text-teal-700 ring-teal-600/10 dark:bg-teal-500/10 dark:text-teal-300">
                   ÔN TẬP
                 </span>
               ) : null}
@@ -722,19 +742,26 @@ export function ExamRoom({
 
           <ThemeToggle />
 
-          <div
-            className={cn(
-              'flex items-center gap-2 rounded-2xl border px-3 py-2 font-mono text-sm font-bold tabular-nums sm:text-base',
-              urgent
-                ? 'animate-pulse border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300'
-                : warning
-                  ? 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300',
-            )}
-          >
-            <Clock3 className={cn('size-4', urgent && 'animate-pulse')} />
-            {formatClock(timeLeft)}
-          </div>
+          {practiceMode ? (
+            <div className="flex items-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700 dark:border-teal-500/40 dark:bg-teal-500/10 dark:text-teal-300">
+              <Sparkles className="size-3.5" />
+              Ôn tập tự do
+            </div>
+          ) : (
+            <div
+              className={cn(
+                'flex items-center gap-2 rounded-2xl border px-3 py-2 font-mono text-sm font-bold tabular-nums sm:text-base',
+                urgent
+                  ? 'animate-pulse border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300'
+                  : warning
+                    ? 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300',
+              )}
+            >
+              <Clock3 className={cn('size-4', urgent && 'animate-pulse')} />
+              {formatClock(timeLeft)}
+            </div>
+          )}
 
           {practiceMode ? (
             <button
@@ -761,9 +788,15 @@ export function ExamRoom({
           <div
             className={cn(
               'h-full transition-all duration-500',
-              urgent ? 'bg-gradient-to-r from-rose-500 to-orange-500' : 'bg-gradient-to-r from-emerald-500 to-teal-500',
+              practiceMode
+                ? 'bg-gradient-to-r from-teal-500 to-emerald-500'
+                : urgent
+                  ? 'bg-gradient-to-r from-rose-500 to-orange-500'
+                  : 'bg-gradient-to-r from-emerald-500 to-teal-500',
             )}
-            style={{ width: `${progressPercent(totalSeconds - timeLeft, totalSeconds)}%` }}
+            style={{
+              width: `${practiceMode ? percent : progressPercent(totalSeconds - timeLeft, totalSeconds)}%`,
+            }}
           />
         </div>
       </header>
@@ -939,7 +972,9 @@ export function ExamRoom({
               Nộp bài hoàn tất
             </button>
           )}
-          <p className="text-center text-xs font-medium text-slate-500 dark:text-slate-400">Thời gian còn lại: {formatClock(timeLeft)}</p>
+          <p className="text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+            {practiceMode ? 'Chế độ ôn tập · Không giới hạn thời gian' : `Thời gian còn lại: ${formatClock(timeLeft)}`}
+          </p>
         </aside>
       </main>
 
@@ -1007,7 +1042,15 @@ export function ExamRoom({
               <div className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-700">
                 <span className="text-slate-500 dark:text-slate-400">Điểm số</span>
                 <span className="font-bold text-slate-900 dark:text-slate-100">
-                  {formatNumber(practiceStats.score)} / {formatNumber(exam.totalPoints)} điểm
+                  {formatNumber(practiceStats.score)} /{' '}
+                  {formatNumber(
+                    round1(
+                      exam.mcqCount * (exam.mcqPointPerQ || 0) +
+                        extraQuestions.reduce((sum, q) => sum + (q.points || 0), 0) +
+                        exam.shortAnswerQuestions.reduce((sum, q) => sum + (q.points || 0), 0),
+                    ) || exam.totalPoints,
+                  )}{' '}
+                  điểm
                 </span>
               </div>
               <div className="flex justify-between pt-2">
@@ -1052,18 +1095,35 @@ export function ExamRoom({
               <button
                 type="button"
                 onClick={async () => {
-                  setPracticeFinished(false);
-                  const generated = await handleGeneratePractice();
-                  if (generated) {
-                    onPracticeExam?.(generated);
+                  if (generatingPractice) return;
+                  setGeneratingPractice(true);
+                  try {
+                    const generated = await handleGeneratePractice();
+                    if (generated) {
+                      setPracticeFinished(false);
+                      onPracticeExam?.(generated);
+                    } else {
+                      toast.info('Chưa tạo được bài luyện tập', 'AI chưa trả về câu hỏi hợp lệ. Vui lòng thử lại.');
+                    }
+                  } catch (error) {
+                    toast.error(
+                      'Không tạo được bài luyện tập',
+                      error instanceof Error ? error.message : 'Vui lòng kiểm tra cấu hình AI rồi thử lại.',
+                    );
+                  } finally {
+                    setGeneratingPractice(false);
                   }
                 }}
-                disabled={!onGeneratePractice}
+                disabled={!onGeneratePractice || generatingPractice}
                 className="w-full rounded-2xl border border-dashed border-teal-300 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-500/40 dark:text-teal-300 dark:hover:bg-teal-500/10"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="size-4" />
-                  Tạo bài luyện tập bù lỗ hổng
+                  {generatingPractice ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-4" />
+                  )}
+                  {generatingPractice ? 'Đang tạo bài luyện tập bù...' : 'Tạo bài luyện tập bù lỗ hổng'}
                 </span>
               </button>
             </div>
@@ -1114,11 +1174,15 @@ function McqStepBody({ step, exam, mcqAnswers, practiceMode, onChoose, onFlag, f
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-600 text-xs font-bold text-white">1</span>
+          <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-600 text-xs font-bold text-white">
+            {step.index + 1}
+          </span>
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần trắc nghiệm</h2>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              {step.label} · Phần trắc nghiệm
+            </h2>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {formatNumber(step.points)} điểm/câu · Chọn một đáp án cho mỗi câu
+              {formatNumber(step.points)} điểm/câu · Chọn một đáp án đúng
             </p>
           </div>
         </div>
@@ -1141,7 +1205,7 @@ function McqStepBody({ step, exam, mcqAnswers, practiceMode, onChoose, onFlag, f
         <details className="group mt-4 rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
           <summary className="cursor-pointer list-none px-4 py-3 text-xs font-bold text-slate-700 marker:hidden dark:text-slate-200">
             <span className="flex items-center justify-between gap-2">
-              Ảnh đề trắc nghiệm (Ctrl + V)
+              Ảnh đề trắc nghiệm ({exam.mcqImages.length} trang)
               <span className="text-xs font-bold text-emerald-600 group-open:hidden dark:text-emerald-300">Mở</span>
               <span className="hidden text-xs font-bold text-slate-500 group-open:inline dark:text-slate-400">Đóng</span>
             </span>
@@ -1165,41 +1229,71 @@ function McqStepBody({ step, exam, mcqAnswers, practiceMode, onChoose, onFlag, f
         </details>
       ) : null}
 
-      <div className="mt-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100 dark:bg-slate-700/60 dark:ring-slate-700">
-        <p className="whitespace-pre-wrap text-xs font-semibold leading-relaxed text-slate-800 dark:text-slate-100">
-          {textQuestion?.content.trim() || '(Đề bài trong ảnh)'}
+      <div className="mt-4 rounded-xl bg-slate-50 p-3.5 ring-1 ring-slate-100 dark:bg-slate-700/60 dark:ring-slate-700">
+        <p className="whitespace-pre-wrap text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-100">
+          {textQuestion?.content.trim() || `Câu ${questionIndex + 1}: Xem nội dung trong ảnh đề và chọn đáp án đúng bên dưới.`}
         </p>
       </div>
 
+      {textQuestion?.image ? (
+        <button
+          type="button"
+          onClick={() => onPreview(textQuestion.image || '')}
+          className="group relative mt-3 block w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={textQuestion.image}
+            alt={`Hình minh họa câu ${questionIndex + 1}`}
+            className="max-h-72 w-full rounded-lg object-contain"
+          />
+          <span className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-slate-950/70 px-2 py-1 text-xs font-bold text-white opacity-0 transition group-hover:opacity-100">
+            <ZoomIn className="size-3" /> Phóng to
+          </span>
+        </button>
+      ) : null}
+
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {OPTION_LABELS.map((label, optionIndex) => {
-          const optionText = textQuestion?.options[optionIndex]?.trim();
-          if (!optionText) return null;
+          const optionText = textQuestion?.options?.[optionIndex]?.trim();
+          const hasAnyOptionText = Boolean(textQuestion?.options?.some((opt) => opt?.trim()));
+          // Nếu câu hỏi có phương án văn bản nhưng một phương án trống, vẫn giữ đủ 4 đáp án A/B/C/D để học sinh chọn được.
           const isCorrectOption = exam.mcqAnswers[questionIndex] === optionIndex;
           const isSelected = selected === optionIndex;
           const state = feedbackOpen
             ? isCorrectOption
-              ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300'
+              ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
               : isSelected
-                ? 'bg-rose-100 text-rose-700 border-rose-200 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300'
-                : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                ? 'bg-rose-100 text-rose-700 border-rose-200 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300'
+                : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
             : isSelected
               ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/25'
-              : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-emerald-500/50 dark:hover:text-emerald-300';
+              : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300';
           return (
             <button
               key={label}
               type="button"
               onClick={() => onChoose(questionIndex, optionIndex)}
               className={cn(
-                'rounded-xl border px-3 py-3 text-left text-xs font-bold transition duration-200',
+                'flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-xs font-bold transition duration-200',
+                !hasAnyOptionText && 'justify-center py-4 text-sm',
                 state,
                 !feedbackOpen && isSelected && 'hover:-translate-y-0.5 hover:shadow-md',
               )}
             >
-              <span className="font-black">{label}.</span> {optionText}
-              {feedbackOpen && isCorrectOption ? <Check className="ml-1 size-3.5" /> : null}
-              {feedbackOpen && isSelected && !isCorrectOption ? <X className="ml-1 size-3.5" /> : null}
+              <span
+                className={cn(
+                  'flex size-6 shrink-0 items-center justify-center rounded-lg text-xs font-black',
+                  isSelected && !feedbackOpen
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                )}
+              >
+                {label}
+              </span>
+              {optionText ? <span className="min-w-0 flex-1 leading-relaxed">{optionText}</span> : !hasAnyOptionText ? <span>Đáp án {label}</span> : null}
+              {feedbackOpen && isCorrectOption ? <Check className="ml-auto inline size-4 shrink-0" /> : null}
+              {feedbackOpen && isSelected && !isCorrectOption ? <X className="ml-auto inline size-4 shrink-0" /> : null}
             </button>
           );
         })}

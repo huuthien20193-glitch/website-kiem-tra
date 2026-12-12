@@ -37,12 +37,12 @@ export function AiKeyBanner({ reason, onSaved }: AiKeyBannerProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
-      <p className="flex items-center gap-2 text-xs font-bold text-amber-900">
+    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-500/40 dark:bg-amber-500/10">
+      <p className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-300">
         <KeyRound className="size-4" />
         {reason === 'invalid' ? 'API key trên máy chủ KHÔNG HỢP LỆ' : 'Chưa có API key Gemini'}
       </p>
-      <p className="mt-1 text-xs font-medium text-amber-800">
+      <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-200/90">
         Dán API key Gemini của bạn vào đây (lấy miễn phí tại{' '}
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="font-bold underline">
           aistudio.google.com/apikey
@@ -62,12 +62,12 @@ export function AiKeyBanner({ reason, onSaved }: AiKeyBannerProps) {
               if (event.key === 'Enter') void save();
             }}
             placeholder="Dán API key (dạng AQ.Ab... hoặc AIza...)"
-            className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 pr-9 text-xs font-medium outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+            className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 pr-9 text-xs font-medium text-slate-800 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/40 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
           />
           <button
             type="button"
             onClick={() => setVisible((current) => !current)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-600"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200"
             aria-label={visible ? 'Ẩn key' : 'Hiện key'}
           >
             {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -86,12 +86,12 @@ export function AiKeyBanner({ reason, onSaved }: AiKeyBannerProps) {
         </button>
       </div>
       {result === 'valid' ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="size-4" /> Key hợp lệ — đã lưu trên trình duyệt này. AI sẵn sàng!
         </p>
       ) : null}
       {result === 'invalid' ? (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-rose-700">
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-400">
           <CircleAlert className="size-4" /> Key này không dùng được — kiểm tra lại (dán trọn vẹn, không thừa thiếu ký tự).
         </p>
       ) : null}

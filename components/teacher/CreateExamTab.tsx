@@ -346,9 +346,13 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
     });
     aiTrueFalse.forEach((item) => {
       const statements = Array.isArray(item?.statements)
-        ? item.statements.slice(0, 4).map((statement, statementIndex) => ({
+        ? item.statements.slice(0, 4).map((statement) => ({
             text: String(statement?.text ?? '').trim(),
-            answer: statement?.answer === true || statement?.answer === 'true' || statementIndex % 2 === 0,
+            answer:
+              statement?.answer === true ||
+              statement?.answer === 'true' ||
+              statement?.answer === 'Đúng' ||
+              statement?.answer === 'đúng',
           }))
         : [];
       const explanationText = String(item?.explanation ?? '').trim();
@@ -1002,7 +1006,14 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
       mcqPointPerQ: Number(mcqPointPerQ),
       mcqAnswers: hasMcq ? mcqAnswers.slice(0, mcqCount) : [],
       mcqQuestions: hasMcq ? mcqQuestions.slice(0, effectiveMcqCount) : [],
-      mcqExplanationEnabled: hasMcq ? mcqExplanationEnabled : false,
+      mcqExplanationEnabled:
+        hasMcq
+          ? mcqExplanationEnabled
+          : shortAnswerQuestions.some(
+              (question) =>
+                Boolean(question.explanation?.text?.trim()) ||
+                (question.explanation?.images?.length ?? 0) > 0,
+            ),
       mcqExplanations: hasMcq
         ? mcqExplanations.slice(0, effectiveMcqCount).map((item) => ({
             text: (item.text || '').trim(),
@@ -1087,18 +1098,18 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         />
 
         {/* STEP 1 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800 dark:border-slate-800 dark:bg-slate-800">
-          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-700">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <NumberBadge>1</NumberBadge>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Thông tin chung</h2>
-              <p className="text-xs font-medium text-slate-500">Tên đề, môn học, thời gian và thang điểm</p>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tên đề, môn học, thời gian và thang điểm</p>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Tên đề kiểm tra <span className="text-rose-500">*</span>
               </label>
               <input
@@ -1106,15 +1117,15 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Ví dụ: Kiểm tra giữa kì I – Toán 9"
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900 outline-none transition placeholder:font-medium placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">Môn học</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Môn học</label>
               <select
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:focus:bg-slate-800"
               >
                 {SUBJECTS.map((item) => (
                   <option key={item} value={item}>
@@ -1126,7 +1137,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
           </div>
 
           <div className="mt-4">
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               <GraduationCap className="size-3.5 text-emerald-500" />
               Khối lớp <span className="text-rose-500">*</span>
             </label>
@@ -1139,22 +1150,22 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                   className={cn(
                     'rounded-2xl border px-3 py-2.5 text-sm font-bold transition',
                     grade === item
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-emerald-200 hover:text-emerald-700',
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-emerald-200 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-300',
                   )}
                 >
                   Lớp {item}
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-xs font-medium text-slate-500">
+            <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
               Đề sẽ được nhóm theo khối này ở trang quản lý và trang làm bài của học sinh.
             </p>
           </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Thời gian làm bài (phút) <span className="text-rose-500">*</span>
               </label>
               <NumberInput
@@ -1164,22 +1175,22 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 value={durationMinutes}
                 onValueChange={setDurationMinutes}
                 aria-label="Thời gian làm bài (phút)"
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:focus:bg-slate-800"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Loại đề
               </label>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-1 flex gap-1">
+              <div className="flex gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700 dark:bg-slate-800">
                 <button
                   type="button"
                   onClick={() => setExamType('official')}
                   className={cn(
-                    'px-3 py-2 text-xs font-bold rounded-lg transition',
+                    'flex-1 rounded-xl px-3 py-2 text-xs font-bold transition',
                     examType === 'official'
-                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                      : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100',
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:ring-emerald-500/40'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200',
                   )}
                 >
                   Chính thức
@@ -1188,10 +1199,10 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                   type="button"
                   onClick={() => setExamType('practice')}
                   className={cn(
-                    'px-3 py-2 text-xs font-bold rounded-lg transition',
+                    'flex-1 rounded-xl px-3 py-2 text-xs font-bold transition',
                     examType === 'practice'
-                      ? 'bg-teal-50 text-teal-700 ring-1 ring-teal-200'
-                      : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100',
+                      ? 'bg-teal-50 text-teal-700 ring-1 ring-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:ring-teal-500/40'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200',
                   )}
                 >
                   Ôn tập
@@ -1199,7 +1210,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Thang điểm tổng
               </label>
               <NumberInput
@@ -1207,7 +1218,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 value={totalPoints}
                 onValueChange={setTotalPoints}
                 aria-label="Thang điểm tổng"
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-teal-300 dark:focus:bg-slate-800"
               />
             </div>
           </div>
@@ -1216,8 +1227,8 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
             className={cn(
               'mt-4 flex flex-col gap-2 rounded-2xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between',
               pointsMismatch
-                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-800',
+                ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200',
             )}
           >
             <span className="flex items-center gap-2 font-semibold">
@@ -1233,12 +1244,12 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 2 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
-          <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <NumberBadge>2</NumberBadge>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-slate-900">Phần trắc nghiệm</h2>
-              <p className="text-xs font-medium text-slate-500">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần trắc nghiệm</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {hasMcq
                   ? 'Tải ảnh đề, soạn câu hỏi văn bản hoặc để AI soạn — rồi chọn đáp án đúng cho từng câu'
                   : 'Đề này không có phần trắc nghiệm'}
@@ -1252,8 +1263,8 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
               className={cn(
                 'inline-flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wide transition',
                 hasMcq
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300',
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
               )}
             >
               <span>{hasMcq ? 'Có trắc nghiệm' : 'Không trắc nghiệm'}</span>
@@ -1277,7 +1288,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
           <>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-600">Số lượng câu trắc nghiệm</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">Số lượng câu trắc nghiệm</label>
               <NumberInput
                 allowDecimal={false}
                 min={1}
@@ -1285,17 +1296,17 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 value={mcqCount}
                 onValueChange={updateMcqCount}
                 aria-label="Số lượng câu trắc nghiệm"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-slate-800 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-slate-600">Điểm mỗi câu</label>
+              <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-slate-300">Điểm mỗi câu</label>
               <NumberInput
                 min={0}
                 value={mcqPointPerQ}
                 onValueChange={setMcqPointPerQ}
                 aria-label="Điểm mỗi câu trắc nghiệm"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:focus:bg-slate-800"
               />
             </div>
           </div>
@@ -1327,8 +1338,8 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
             className={cn(
               'mt-4 cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center outline-none transition',
               dragging
-                ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-500/10'
-                : 'border-emerald-300 bg-emerald-50/30 hover:border-emerald-400 hover:bg-emerald-50/60 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10',
+                ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-500/10 dark:bg-emerald-500/15'
+                : 'border-emerald-300 bg-emerald-50/30 hover:border-emerald-400 hover:bg-emerald-50/60 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-emerald-500/40 dark:bg-emerald-500/5 dark:hover:bg-emerald-500/10',
             )}
           >
             <input
@@ -1342,13 +1353,13 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 event.target.value = '';
               }}
             />
-            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm dark:bg-slate-800 dark:text-emerald-400">
               <ImagePlus className="size-6" />
             </span>
-            <p className="mt-3 text-sm font-bold text-slate-800">
+            <p className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">
               {uploading ? 'Đang xử lý ảnh...' : 'Kéo thả ảnh, chọn tệp hoặc dán bằng Ctrl + V'}
             </p>
-            <p className="mt-1 text-xs font-medium text-slate-500">
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
               Hỗ trợ nhiều ảnh cùng lúc · Ảnh được tự động nén để tiết kiệm bộ nhớ
             </p>
           </div>
@@ -1385,14 +1396,14 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
 
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wide text-slate-600">Đáp án đúng từng câu</label>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">Đáp án đúng từng câu</label>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
                 {mcqCount} câu · {formatNumber(mcqPoints, 2)} điểm
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
               {Array.from({ length: mcqCount }).map((_, index) => (
-                <div key={index} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                <div key={index} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
                   <span className="flex min-w-0 items-center gap-1.5 pl-1">
                     <button
                       type="button"
@@ -1406,14 +1417,14 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                         'flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition',
                         mcqQuestions[index]
                           ? 'bg-violet-600 text-white shadow-sm'
-                          : 'border border-slate-200 bg-white text-slate-500 hover:border-violet-300 hover:text-violet-600',
+                          : 'border border-slate-200 bg-white text-slate-500 hover:border-violet-300 hover:text-violet-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400',
                       )}
                     >
                       Aa
                     </button>
-                    <span className="text-xs font-bold text-slate-700">Câu {index + 1}</span>
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Câu {index + 1}</span>
                     {mcqQuestions[index] ? (
-                      <span className="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-bold text-violet-700">
+                      <span className="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
                         có nội dung
                       </span>
                     ) : null}
@@ -1434,7 +1445,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                           'flex size-7 items-center justify-center rounded-lg text-xs font-bold transition',
                           (mcqAnswers[index] ?? 0) === optionIndex
                             ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
-                            : 'border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600',
+                            : 'border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-400',
                         )}
                       >
                         {label}
@@ -1448,18 +1459,18 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
 
           {/* Nội dung câu hỏi trắc nghiệm dạng văn bản */}
           {mcqQuestions.some(Boolean) ? (
-            <div className="mt-6 border-t border-slate-100 pt-6">
+            <div className="mt-6 border-t border-slate-100 pt-6 dark:border-slate-800">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600">
+                  <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                     <Sparkles className="size-4 text-violet-500" />
                     Nội dung câu hỏi văn bản
                   </label>
-                  <p className="mt-0.5 text-xs font-medium text-slate-500">
+                  <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                     Câu có nội dung văn bản sẽ hiển thị trực tiếp cho học sinh, không cần ảnh đề. Đáp án đúng chọn ở bảng phía trên.
                   </p>
                 </div>
-                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-700">
+                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
                   {mcqQuestions.filter(Boolean).length}/{mcqCount} câu có nội dung
                 </span>
               </div>
@@ -1591,14 +1602,14 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
             </div>
           ) : null}
 
-          <div className="mt-6 border-t border-slate-100 pt-6">
+          <div className="mt-6 border-t border-slate-100 pt-6 dark:border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600">
+                <label className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   <Lightbulb className="size-4 text-amber-500" />
-                  Lời giải từng câu <span className="font-medium normal-case text-slate-500">(tùy chọn)</span>
+                  Lời giải từng câu <span className="font-medium normal-case text-slate-500 dark:text-slate-400">(tùy chọn)</span>
                 </label>
-                <p className="mt-0.5 text-xs font-medium text-slate-500">
+                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   Ghi bằng chữ hoặc ảnh. Bật công tắc để học sinh xem lời giải (trắc nghiệm + trả lời ngắn) sau khi nộp bài và ra điểm.
                 </p>
               </div>
@@ -1610,8 +1621,8 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 className={cn(
                   'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition',
                   mcqExplanationEnabled
-                    ? 'border-amber-300 bg-amber-50 text-amber-800'
-                    : 'border-slate-200 bg-slate-50 text-slate-500',
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
                 )}
               >
                 <span
@@ -1640,39 +1651,39 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                   <div
                     key={index}
                     data-paste-explanation-index={index}
-                    className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60"
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/60"
                   >
                     <button
                       type="button"
                       onClick={() => setOpenExplanation(open ? null : index)}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-slate-100/60"
+                      className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-slate-100/60 dark:hover:bg-slate-700/60"
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-600 ring-1 ring-slate-200">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
                           {index + 1}
                         </span>
                         <span
                           className={cn(
                             'text-xs font-bold',
-                            hasContent ? 'text-emerald-700' : 'text-slate-500',
+                            hasContent ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400',
                           )}
                         >
                           {hasContent ? 'Đã có lời giải' : 'Chưa có lời giải'}
                         </span>
                       </span>
                       <ChevronDown
-                        className={cn('size-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')}
+                        className={cn('size-4 shrink-0 text-slate-500 transition-transform dark:text-slate-400', open && 'rotate-180')}
                       />
                     </button>
 
                     {open ? (
-                      <div className="border-t border-slate-200 p-3">
+                      <div className="border-t border-slate-200 p-3 dark:border-slate-700">
                         <textarea
                           value={explanation.text}
                           onChange={(event) => updateExplanation(index, { text: event.target.value })}
                           rows={2}
                           placeholder={`Giải thích tại sao đáp án ${OPTION_LABELS[mcqAnswers[index] ?? 0]} đúng...`}
-                          className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20"
+                          className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                         />
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <input
@@ -1746,12 +1757,12 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* Câu hỏi dạng mở rộng: TN nhiều đáp án + Đúng/Sai */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
-          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <NumberBadge>3</NumberBadge>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Câu hỏi trắc nghiệm nhiều đáp án &amp; Đúng/Sai</h2>
-              <p className="text-xs font-medium text-slate-500">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Câu hỏi trắc nghiệm nhiều đáp án &amp; Đúng/Sai</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Chấm tự động — TN nhiều đáp án phải chọn đúng toàn bộ, Đúng/Sai có điểm từng ý
               </p>
             </div>
@@ -1770,12 +1781,12 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 4 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
-          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <NumberBadge>4</NumberBadge>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Phần trả lời ngắn</h2>
-              <p className="text-xs font-medium text-slate-500">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần trả lời ngắn</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Học sinh gõ đáp án trực tiếp — hệ thống tự chấm theo đáp án đúng
               </p>
             </div>
@@ -1783,9 +1794,9 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
 
           <div className="space-y-4">
             {shortAnswerQuestions.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center">
-                <p className="text-xs font-bold text-slate-600">Chưa có câu trả lời ngắn</p>
-                <p className="mt-1 text-xs font-medium text-slate-500">
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Chưa có câu trả lời ngắn</p>
+                <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                   Thêm câu hỏi để học sinh nhập đáp án trực tiếp.
                 </p>
               </div>
@@ -1796,7 +1807,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                 key={question.id}
                 data-paste-question="short"
                 data-paste-id={String(question.id)}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-800/60"
               >
                 <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
@@ -2066,12 +2077,12 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </section>
 
         {/* STEP 5 */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-800">
-          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <NumberBadge>5</NumberBadge>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Phần tự luận</h2>
-              <p className="text-xs font-medium text-slate-500">Chia câu hỏi thành các ý a, b, c... và đặt điểm tương ứng</p>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần tự luận</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Chia câu hỏi thành các ý a, b, c... và đặt điểm tương ứng</p>
             </div>
           </div>
 
@@ -2084,7 +2095,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                   key={question.id}
                   data-paste-question="essay"
                   data-paste-id={String(question.id)}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-800/60"
                 >
                   <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-2">
@@ -2208,8 +2219,8 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                       </div>
 
                       {question.subParts.map((part, partIndex) => (
-                        <div key={partIndex} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2">
-                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold uppercase text-emerald-700">
+                        <div key={partIndex} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold uppercase text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                             {part.label}
                           </span>
                           <input
@@ -2217,7 +2228,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                             value={part.content}
                             onChange={(event) => updateSubPart(question.id, partIndex, { content: event.target.value })}
                             placeholder={`Nội dung ý ${part.label}...`}
-                            className="min-w-0 flex-1 bg-transparent px-1 py-1 text-xs font-medium text-slate-800 outline-none placeholder:text-slate-500"
+                            className="min-w-0 flex-1 bg-transparent px-1 py-1 text-xs font-medium text-slate-800 outline-none placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-slate-400"
                           />
                           <div className="flex shrink-0 items-center gap-1">
                             <NumberInput
@@ -2225,13 +2236,13 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                               value={part.points}
                               onValueChange={(points) => updateSubPart(question.id, partIndex, { points })}
                               aria-label={`Điểm ý ${part.label}`}
-                              className="w-14 rounded-lg border border-slate-200 bg-slate-50 px-1 py-1 text-center text-xs font-bold text-emerald-700 outline-none"
+                              className="w-14 rounded-lg border border-slate-200 bg-slate-50 px-1 py-1 text-center text-xs font-bold text-emerald-700 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300"
                             />
-                            <span className="text-xs font-bold text-slate-500">đ</span>
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">đ</span>
                             <button
                               type="button"
                               onClick={() => removeSubPart(question.id, partIndex)}
-                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-500"
+                              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-50 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-rose-500/15"
                               aria-label="Xóa ý"
                             >
                               <Trash2 className="size-3.5" />
@@ -2243,7 +2254,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                       <button
                         type="button"
                         onClick={() => addSubPart(question.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                       >
                         <Plus className="size-3.5" />
                         Thêm ý {String.fromCharCode(97 + question.subParts.length)}
@@ -2252,7 +2263,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                   </div>
 
                   <div className="mt-4">
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       Hướng dẫn chấm / Rubric
                     </label>
                     <input
@@ -2260,7 +2271,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
                       value={question.rubric || ''}
                       onChange={(event) => updateEssay(question.id, { rubric: event.target.value })}
                       placeholder="Ví dụ: Trình bày đúng mỗi ý 1 điểm, thiếu kết luận trừ 0,25 điểm..."
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                     />
                   </div>
                 </div>
@@ -2269,8 +2280,13 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
 
             <button
               type="button"
-              onClick={() => setEssayQuestions((current) => [...current, createEmptyEssay(7 + current.length)])}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 py-3.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
+              onClick={() =>
+                setEssayQuestions((current) => [
+                  ...current,
+                  createEmptyEssay(effectiveMcqCount + extraQuestions.length + shortAnswerQuestions.length + current.length + 1),
+                ])
+              }
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 py-3.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
             >
               <Plus className="size-4" />
               Thêm câu tự luận mới
@@ -2295,17 +2311,18 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
         </button>
       ) : null}
 
-      <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl shadow-slate-900/5 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl shadow-slate-900/5 backdrop-blur sm:flex-row sm:items-center sm:justify-between dark:border-slate-700 dark:bg-slate-900/95">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <span className="flex size-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
             <Layers className="size-5" />
           </span>
           <div>
-            <p className="text-xs font-bold text-slate-800">
-              {effectiveMcqCount} câu trắc nghiệm · {shortAnswerQuestions.length} câu trả lời ngắn ·{' '}
-              {essayQuestions.length} câu tự luận
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              {effectiveMcqCount} câu TN
+              {extraQuestions.length > 0 ? ` · ${extraQuestions.length} câu mở rộng` : ''}
+              {' '}· {shortAnswerQuestions.length} câu TL ngắn · {essayQuestions.length} câu tự luận
             </p>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Tổng điểm cấu hình {formatNumber(configuredPoints, 2)} / {formatNumber(totalPoints, 2)} điểm
             </p>
           </div>
@@ -2314,7 +2331,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-500 transition hover:bg-slate-50"
+            className="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-bold text-slate-500 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Hủy
           </button>
@@ -2322,7 +2339,7 @@ export function CreateExamTab({ onCreate, onCancel, documents = [] }: CreateExam
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-sheen inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="size-4" />
             {saving ? 'Đang công bố...' : 'Lưu & công bố đề'}

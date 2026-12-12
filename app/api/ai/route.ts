@@ -15,8 +15,8 @@ import { evaluateExpression } from '@/lib/quality';
  */
 
 const DEFAULT_MODELS = [
-  'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
 ];
 
@@ -569,9 +569,10 @@ const PRACTICE_SYSTEM = [
   'Bạn là giáo viên tạo BÀI LUYỆT TẬP BÙ cho học sinh.',
   'Học sinh vừa hoàn thành một bài kiểm tra và có những lỗ hổng về chủ đề.',
   'Hãy tạo MỘT bài luyện tập mới gồm 5-8 câu hỏi mới, xoáy vào các chủ đề yếu.',
-  'Câu hỏi có thể theo các loại: trắc nghiệm (options + correctIndex), trả lời ngắn (answer nhiều biến thể), mở rộng (multi-mcq / true-false / fill-blank / calculation), tự luận (subParts + rubric).',
-  'Mỗi câu hỏi phải có: content, kind, topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points; kèm đáp án tương ứng (correctIndex / correctIndexes / statements / blanks / answer / subParts).',
-  'Trả về DUY NHẤT một object JSON có cấu trúc: { "questions": [ ...các câu hỏi ở đúng cấu trúc câu hỏi đã quy ước... ] }',
+  'Trường "kind" BẮT BUỘC phải là một trong các mã tiếng Anh chính xác: "mcq" (4 phương án options + correctIndex 0..3), "multi-mcq" (options + correctIndexes mảng 0..3), "true-false" (statements gồm 4 ý {text, answer: boolean}), "fill-blank" (content có ___ + answer), "calculation" (answer là số), "short" (answer có thể nhiều biến thể cách nhau bởi |).',
+  'Ưu tiên dùng "mcq", "short", "true-false" và "multi-mcq" để học sinh có thể tự luyện tập và chấm tự động ngay.',
+  'Mỗi câu hỏi phải có: content, kind, topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points, explanation (ngắn gọn); kèm trường đáp án tương ứng.',
+  'Trả về DUY NHẤT một object JSON có cấu trúc: { "questions": [ ... ] }',
 ].join('\n');
 
 /* ------------------------------ Helpers ghép tài liệu ------------------------------ */
@@ -1235,7 +1236,7 @@ export async function POST(request: NextRequest) {
         topics.length > 0 ? `Các chủ đề lỗ hổng cần xoáy: ${topics.join(', ')}.` : '',
         `Độ khó: ${difficulty}.`,
         `Số câu cần tạo: ${count}.`,
-        'Mỗi câu cần: content, kind (trắc nghiệm | trả lời ngắn | mở rộng | tự luận), topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points, và trường đáp án tương ứng.',
+        'Mỗi câu cần: content, kind (chỉ dùng mã tiếng Anh: "mcq" | "multi-mcq" | "true-false" | "fill-blank" | "calculation" | "short"), topic, level (nhận biết | thông hiểu | vận dụng | vận dụng cao), points, explanation, và trường đáp án tương ứng.',
       ].filter(Boolean).join('\n');
       let questions: Array<Record<string, unknown>> = [];
       let lastParseError: Error | null = null;

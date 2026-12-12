@@ -87,14 +87,14 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
         }
       />
 
-      <section className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50 to-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50 to-white p-4 shadow-sm sm:p-5 dark:border-emerald-500/30 dark:from-emerald-500/10 dark:via-teal-500/10 dark:to-slate-900">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/20">
             <Sparkles className="size-5" />
           </span>
           <div>
-            <p className="text-sm font-bold text-emerald-950">Cách công bố đáp án</p>
-            <p className="mt-0.5 text-xs font-medium leading-relaxed text-emerald-900/80">
+            <p className="text-sm font-bold text-emerald-950 dark:text-emerald-200">Cách công bố đáp án</p>
+            <p className="mt-0.5 text-xs font-medium leading-relaxed text-emerald-900/80 dark:text-slate-300">
               Chọn đề → nhập đáp án (hoặc bấm “Điền từ đề”) → bật “Cho học sinh xem đáp án sau khi nộp bài” rồi lưu.
               Học sinh sẽ thấy mục “Đáp án của đề” ngay trong trang kết quả.
             </p>
@@ -104,31 +104,31 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Tổng số đề', value: exams.length, icon: FileText, tone: 'bg-sky-50 text-sky-600' },
-          { label: 'Đang bật', value: publishedCount, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600' },
-          { label: 'Đang ẩn', value: hiddenCount, icon: EyeOff, tone: 'bg-amber-50 text-amber-600' },
-          { label: 'Chưa có đáp án', value: emptyCount, icon: KeyRound, tone: 'bg-slate-100 text-slate-600' },
+          { label: 'Tổng số đề', value: exams.length, icon: FileText, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300' },
+          { label: 'Đang bật', value: publishedCount, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
+          { label: 'Đang ẩn', value: hiddenCount, icon: EyeOff, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
+          { label: 'Chưa có đáp án', value: emptyCount, icon: KeyRound, tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
             <div
               key={stat.label}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+              className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
               <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', stat.tone)}>
                 <Icon className="size-5" />
               </span>
               <div>
-                <p className="text-xl font-bold leading-none text-slate-900">{stat.value}</p>
-                <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-500">{stat.label}</p>
+                <p className="text-xl font-bold leading-none text-slate-900 dark:text-slate-100">{stat.value}</p>
+                <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{stat.label}</p>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800">
           <div className="flex flex-wrap gap-1.5">
             {filterButtons.map((button) => (
               <button
@@ -138,15 +138,15 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition',
                   filter === button.key
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200',
+                    ? 'bg-slate-900 text-white shadow-sm dark:bg-emerald-600'
+                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
                 )}
               >
                 {button.label}
                 <span
                   className={cn(
                     'rounded-md px-1.5 py-0.5 text-xs',
-                    filter === button.key ? 'bg-white/15 text-white' : 'bg-white text-slate-500',
+                    filter === button.key ? 'bg-white/15 text-white' : 'bg-white text-slate-500 dark:bg-slate-700 dark:text-slate-300',
                   )}
                 >
                   {button.count}
@@ -156,19 +156,19 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
           </div>
 
           <div className="relative w-full lg:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
             <input
               type="search"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Tìm đề, môn, lớp..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
             />
             {keyword ? (
               <button
                 type="button"
                 onClick={() => setKeyword('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
                 aria-label="Xóa tìm kiếm"
               >
                 <X className="size-3.5" />
@@ -197,14 +197,14 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <Search className="size-6" />
             </span>
-            <p className="text-sm font-bold text-slate-700">Không tìm thấy đề phù hợp</p>
-            <p className="text-xs text-slate-500">Thử đổi từ khóa hoặc bộ lọc trạng thái.</p>
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Không tìm thấy đề phù hợp</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Thử đổi từ khóa hoặc bộ lọc trạng thái.</p>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {filtered.map((exam) => {
               const status = answerKeyStatus(exam);
               const StatusIcon = status.icon;
@@ -212,7 +212,7 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
               const imageCount = exam.answerKey?.images.length ?? 0;
 
               return (
-                <li key={exam.id} className="p-4 transition hover:bg-slate-50/60 sm:p-5">
+                <li key={exam.id} className="p-4 transition hover:bg-slate-50/60 dark:hover:bg-slate-800/60 sm:p-5">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -228,14 +228,14 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
                         >
                           {exam.subject}
                         </span>
-                        <span className="text-xs font-semibold text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                           {gradeLabel(exam.grade)} · {exam.durationMinutes} phút
                         </span>
                       </div>
 
-                      <h2 className="mt-2 text-base font-bold text-slate-900">{exam.title}</h2>
+                      <h2 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">{exam.title}</h2>
 
-                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <span>
                           {exam.answerKey?.updatedAt
                             ? `Cập nhật ${formatDateTime(exam.answerKey.updatedAt)}`
@@ -250,11 +250,11 @@ export function AnswerKeysTab({ exams, isLoading = false, onCreate, onEdit }: An
                       </p>
 
                       {preview ? (
-                        <p className="mt-2 line-clamp-3 whitespace-pre-line rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium leading-relaxed text-slate-600 ring-1 ring-slate-200/70">
+                        <p className="mt-2 line-clamp-3 whitespace-pre-line rounded-xl bg-slate-50 px-3 py-2 text-xs font-medium leading-relaxed text-slate-600 ring-1 ring-slate-200/70 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
                           {preview}
                         </p>
                       ) : (
-                        <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-medium text-slate-500">
+                        <p className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs font-medium text-slate-500 dark:border-slate-700 dark:text-slate-400">
                           Chưa có nội dung đáp án. Bấm “Soạn đáp án” để nhập hoặc dùng nút “Điền từ đề”.
                         </p>
                       )}

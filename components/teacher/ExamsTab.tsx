@@ -673,38 +673,38 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
     <div className="space-y-6 animate-fade-up">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
             Quản lý đề kiểm tra
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Theo dõi, nhân bản, xuất file và quản lý toàn bộ đề thi của bạn.
           </p>
         </div>
         <button
           type="button"
           onClick={onCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98]"
+          className="btn-sheen inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98]"
         >
           <Plus className="size-4" />
           Thêm đề mới
         </button>
       </header>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
           <input
             type="search"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="Tìm theo tên đề hoặc môn học..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
           />
           {keyword ? (
             <button
               type="button"
               onClick={() => setKeyword('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
               aria-label="Xóa tìm kiếm"
             >
               <X className="size-3.5" />
@@ -714,7 +714,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
         <select
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-600 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 sm:w-44"
+          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-600 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 sm:w-44 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
         >
           <option value="all">Tất cả môn học</option>
           {subjects.map((item) => (
@@ -724,17 +724,17 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
           ))}
         </select>
         <div className="relative sm:w-64">
-          <Building2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+          <Building2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
           <input
             type="text"
             value={schoolName}
             onChange={(event) => handleSchoolNameChange(event.target.value)}
             placeholder="Tên trường in trên PDF..."
             aria-label="Tên trường in đầu trang khi xuất PDF"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
           />
         </div>
-        <span className="rounded-xl bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-700">
+        <span className="shrink-0 whitespace-nowrap rounded-xl bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
           {filtered.length}/{exams.length} đề
         </span>
       </div>
@@ -757,14 +757,14 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                 'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition',
                 active
                   ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-700',
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300',
               )}
             >
               {tab.label}
               <span
                 className={cn(
                   'rounded-full px-1.5 py-0.5 text-xs font-bold',
-                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500',
+                  active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
                 )}
               >
                 {tab.count}
@@ -775,15 +775,15 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center dark:border-slate-700 dark:bg-slate-900">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             <Layers className="size-7" />
           </span>
           <div>
-            <p className="text-base font-bold text-slate-800">
+            <p className="text-base font-bold text-slate-800 dark:text-slate-100">
               {exams.length === 0 ? 'Chưa có đề kiểm tra nào' : 'Không tìm thấy đề phù hợp'}
             </p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {exams.length === 0
                 ? 'Tạo đề đầu tiên để học sinh có thể bắt đầu làm bài.'
                 : 'Thử từ khóa khác hoặc bỏ bộ lọc môn học / khối lớp.'}
@@ -805,7 +805,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                 setSubject('all');
                 setGradeFilter('all');
               }}
-              className="text-sm font-bold text-emerald-700 hover:underline"
+              className="text-sm font-bold text-emerald-700 hover:underline dark:text-emerald-400"
             >
               Xóa bộ lọc
             </button>
@@ -816,7 +816,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
           {filtered.map((exam) => (
             <article
               key={exam.id}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-800 dark:hover:border-emerald-500/40"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
             >
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 opacity-0 transition group-hover:opacity-100" />
 
@@ -826,7 +826,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                     {exam.subject}
                   </span>
                   <label
-                    className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-600/10"
+                    className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-600/10 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30"
                     title="Đổi khối lớp" aria-label="Đổi khối lớp"
                   >
                     <GraduationCap className="size-3 shrink-0" />
@@ -838,14 +838,14 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                           void onUpdateGrade(exam, value as Grade);
                         }
                       }}
-                      className="cursor-pointer bg-transparent text-xs font-bold uppercase tracking-wide text-indigo-700 outline-none"
+                      className="cursor-pointer bg-transparent text-xs font-bold uppercase tracking-wide text-indigo-700 outline-none dark:text-indigo-300"
                       aria-label="Khối lớp của đề"
                     >
-                      <option value="" disabled>
+                      <option value="" disabled className="text-slate-800">
                         Chưa phân khối
                       </option>
                       {GRADES.map((item) => (
-                        <option key={item} value={item}>
+                        <option key={item} value={item} className="text-slate-800">
                           Lớp {item}
                         </option>
                       ))}
@@ -857,7 +857,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                     type="button"
                     onClick={() => onDuplicate(exam)}
                     title="Nhân bản đề" aria-label="Nhân bản đề"
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600"
+                    className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600 dark:text-slate-400 dark:hover:bg-emerald-500/15 dark:hover:text-emerald-300"
                   >
                     <Copy className="size-4" />
                   </button>
@@ -874,7 +874,7 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                       });
                     }}
                     title="Xuất PDF" aria-label="Xuất PDF"
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-amber-50 hover:text-amber-600"
+                    className="rounded-lg p-2 text-slate-500 transition hover:bg-amber-50 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-amber-500/15 dark:hover:text-amber-300"
                   >
                     <Download className="size-4" />
                   </button>
@@ -882,45 +882,45 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                     type="button"
                     onClick={() => onDelete(exam)}
                     title="Xóa đề" aria-label="Xóa đề"
-                    className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                   >
                     <Trash2 className="size-4" />
                   </button>
                 </div>
               </div>
 
-              <h3 className="mt-3 line-clamp-2 min-h-[2.75rem] text-base font-bold leading-snug text-slate-900">
+              <h3 className="mt-3 line-clamp-2 min-h-[2.75rem] text-base font-bold leading-snug text-slate-900 dark:text-slate-100">
                 {exam.title}
               </h3>
 
-              <div className="mt-4 grid grid-cols-4 divide-x divide-slate-100 rounded-2xl bg-slate-50 py-3 text-center">
+              <div className="mt-4 grid grid-cols-4 divide-x divide-slate-100 rounded-2xl bg-slate-50 py-3 text-center dark:divide-slate-700 dark:bg-slate-800">
                 <div>
-                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800">
+                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-100">
                     <Clock3 className="size-3.5 text-emerald-500" />
                     {exam.durationMinutes}
                   </p>
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Phút</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Phút</p>
                 </div>
                 <div>
-                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800">
+                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-100">
                     <Layers className="size-3.5 text-sky-500" />
                     {exam.mcqCount}
                   </p>
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Trắc nghiệm</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">TN</p>
                 </div>
                 <div>
-                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800">
+                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-100">
                     <Layers className="size-3.5 text-cyan-500" />
                     {exam.shortAnswerQuestions.length}
                   </p>
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">TL ngắn</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">TL ngắn</p>
                 </div>
                 <div>
-                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800">
+                  <p className="flex items-center justify-center gap-1 text-sm font-bold text-slate-800 dark:text-slate-100">
                     <Layers className="size-3.5 text-violet-500" />
                     {exam.essayQuestions.length}
                   </p>
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Tự luận</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Tự luận</p>
                 </div>
               </div>
 
@@ -930,17 +930,17 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                 className={cn(
                   'mt-3 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition',
                   exam.answerKey
-                    ? 'border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50'
+                    ? 'border border-slate-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/10'
                     : 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700',
                 )}
               >
                 <span
                   className={cn(
                     'flex items-center gap-1.5 text-xs font-bold',
-                    exam.answerKey ? 'text-slate-700' : 'text-white',
+                    exam.answerKey ? 'text-slate-700 dark:text-slate-200' : 'text-white',
                   )}
                 >
-                  <KeyRound className={cn('size-3.5', exam.answerKey ? 'text-emerald-600' : 'text-white')} />
+                  <KeyRound className={cn('size-3.5', exam.answerKey ? 'text-emerald-600 dark:text-emerald-400' : 'text-white')} />
                   {exam.answerKey ? 'Đáp án công bố' : 'Soạn đáp án công bố'}
                 </span>
                 <span
@@ -948,8 +948,8 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                     'rounded-full px-2 py-0.5 text-xs font-bold',
                     exam.answerKey
                       ? exam.answerKey.enabled
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-amber-100 text-amber-700'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                        : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
                       : 'bg-white/20 text-white',
                   )}
                 >
@@ -957,11 +957,11 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
                 </span>
               </button>
 
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                <span className="text-xs font-semibold text-slate-500">
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {exam.createdAt ? `Tạo ngày ${formatDate(exam.createdAt)}` : 'Đề kiểm tra'}
                 </span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                   {formatNumber(exam.totalPoints)} điểm
                 </span>
               </div>

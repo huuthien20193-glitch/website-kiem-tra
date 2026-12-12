@@ -268,7 +268,7 @@ export function DiagnosticPanel({ report, aiReport, onRunAi, aiLoading, onGenera
             <div className="mt-3 space-y-2">
               {source.studyPlan.schedule.map((item) => (
                 <div key={item.day} className="flex items-start gap-3 rounded-xl bg-white/80 p-3 ring-1 ring-teal-100 dark:bg-slate-900 dark:ring-teal-500/20">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-xs font-bold text-white">{item.day}</span>
+                  <span className="flex shrink-0 items-center justify-center rounded-lg bg-teal-600 px-2.5 py-1.5 text-xs font-bold text-white whitespace-nowrap">{item.day}</span>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{item.focus}</p>
                     <p className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">{item.tasks.join(' · ')}</p>

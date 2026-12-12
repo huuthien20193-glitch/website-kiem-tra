@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   ChevronDown,
-  ChevronsUpDown,
+  ChevronUp,
   LoaderCircle,
   Plus,
   RefreshCw,
@@ -104,9 +104,9 @@ export function ExtraQuestionsEditor({
   return (
     <div className="space-y-4">
       {questions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center">
-          <p className="text-xs font-bold text-slate-600">Chưa có câu hỏi dạng mở rộng</p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/50">
+          <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Chưa có câu hỏi dạng mở rộng</p>
+          <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             Thêm câu trắc nghiệm nhiều đáp án hoặc câu đúng/sai (4 ý nhận định) — chấm tự động.
           </p>
         </div>
@@ -119,16 +119,16 @@ export function ExtraQuestionsEditor({
           <div
             key={question.id}
             className={cn(
-              'rounded-2xl border bg-slate-50/70 p-4 sm:p-5',
-              question.kind === 'true-false' ? 'border-rose-200' : 'border-indigo-200',
+              'rounded-2xl border bg-slate-50/70 p-4 sm:p-5 dark:bg-slate-800/60',
+              question.kind === 'true-false' ? 'border-rose-200 dark:border-rose-500/30' : 'border-indigo-200 dark:border-indigo-500/30',
             )}
           >
-            <div className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
-                    'flex size-8 items-center justify-center rounded-xl bg-white text-xs font-bold shadow-sm ring-1 ring-slate-200',
-                    question.kind === 'true-false' ? 'text-rose-700' : 'text-indigo-700',
+                    'flex size-8 items-center justify-center rounded-xl bg-white text-xs font-bold shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700',
+                    question.kind === 'true-false' ? 'text-rose-700 dark:text-rose-300' : 'text-indigo-700 dark:text-indigo-300',
                   )}
                 >
                   {index + 1}
@@ -139,29 +139,29 @@ export function ExtraQuestionsEditor({
                   onChange={(event) => update(question.id, { questionLabel: event.target.value })}
                   placeholder="Câu 1"
                   className={cn(
-                    'w-28 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none transition focus:ring-2',
+                    'w-28 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold outline-none transition focus:ring-2 dark:border-slate-700 dark:bg-slate-900',
                     question.kind === 'true-false'
-                      ? 'text-rose-700 focus:border-rose-400 focus:ring-rose-500/20'
-                      : 'text-indigo-700 focus:border-indigo-400 focus:ring-indigo-500/20',
+                      ? 'text-rose-700 focus:border-rose-400 focus:ring-rose-500/20 dark:text-rose-300'
+                      : 'text-indigo-700 focus:border-indigo-400 focus:ring-indigo-500/20 dark:text-indigo-300',
                   )}
                 />
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-xs font-bold ring-1',
                     question.kind === 'true-false'
-                      ? 'bg-rose-50 text-rose-700 ring-rose-600/10'
-                      : 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
+                      ? 'bg-rose-50 text-rose-700 ring-rose-600/10 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30'
+                      : 'bg-indigo-50 text-indigo-700 ring-indigo-600/10 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
                   )}
                 >
                   {EXTRA_KIND_LABELS[question.kind]}
                 </span>
-                <span className="text-xs font-bold text-slate-500">Điểm:</span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Điểm:</span>
                 <NumberInput
                   min={0}
                   value={question.points}
                   onValueChange={(points) => update(question.id, { points })}
                   aria-label={`Điểm ${question.questionLabel || 'câu hỏi'}`}
-                  className="w-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-xs font-bold text-slate-700 outline-none"
+                  className="w-16 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-center text-xs font-bold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 />
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -171,7 +171,7 @@ export function ExtraQuestionsEditor({
                   onClick={() => onRegenerate(question.id)}
                   disabled={regeneratingId !== null}
                   title="Yêu cầu AI tạo lại câu này"
-                  className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-700 transition hover:bg-violet-100 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-700 transition hover:bg-violet-100 disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300 dark:hover:bg-violet-500/25"
                 >
                   {regenerating ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
                   Tạo lại
@@ -181,23 +181,25 @@ export function ExtraQuestionsEditor({
                   onClick={() => moveQuestion(index, -1)}
                   disabled={index === 0}
                   aria-label="Chuyển câu lên trên"
-                  className="rounded-xl p-1.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30"
+                  title="Chuyển lên"
+                  className="rounded-xl p-1.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700"
                 >
-                  <ChevronsUpDown className="size-3.5" />
+                  <ChevronUp className="size-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => moveQuestion(index, 1)}
                   disabled={index === questions.length - 1}
                   aria-label="Chuyển câu xuống dưới"
-                  className="rotate-90 rounded-xl p-1.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30"
+                  title="Chuyển xuống"
+                  className="rounded-xl p-1.5 text-slate-500 transition hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700"
                 >
-                  <ChevronsUpDown className="size-3.5" />
+                  <ChevronDown className="size-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => removeQuestion(question.id)}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100"
+                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
                   <Trash2 className="size-3.5" /> Xóa
                 </button>
@@ -209,11 +211,11 @@ export function ExtraQuestionsEditor({
               onClick={() => setOpenId(open ? null : question.id)}
               className="mt-3 flex w-full items-center justify-between gap-2 text-left"
             >
-              <span className="min-w-0 truncate text-xs font-semibold text-slate-700">
+              <span className="min-w-0 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
                 {question.content.trim() || '(nhấn để soạn nội dung câu hỏi)'}
               </span>
               <ChevronDown
-                className={cn('size-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')}
+                className={cn('size-4 shrink-0 text-slate-500 transition-transform dark:text-slate-400', open && 'rotate-180')}
               />
             </button>
 
@@ -228,7 +230,7 @@ export function ExtraQuestionsEditor({
                       ? 'Đề dẫn chung, ví dụ: Cho mệnh đề sau, mỗi ý a) b) c) d) hãy chọn Đúng hoặc Sai...'
                       : 'Câu hỏi yêu cầu chọn nhiều phương án đúng, ví dụ: Chọn các số là bội của 6...'
                   }
-                  className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20"
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                 />
 
                 {question.kind === 'multi-mcq' ? (
@@ -244,7 +246,7 @@ export function ExtraQuestionsEditor({
                             'flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition',
                             (question.correctIndexes ?? []).includes(optionIndex)
                               ? 'bg-emerald-600 text-white shadow-sm'
-                              : 'border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600',
+                              : 'border border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
                           )}
                         >
                           {label}
@@ -258,11 +260,11 @@ export function ExtraQuestionsEditor({
                             update(question.id, { options });
                           }}
                           placeholder={`Nội dung phương án ${label}`}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                         />
                       </div>
                     ))}
-                    <p className="text-xs font-medium text-slate-500 sm:col-span-2">
+                    <p className="text-xs font-medium text-slate-500 sm:col-span-2 dark:text-slate-400">
                       Nhấn nút chữ A/B/C/D để chọn các phương án ĐÚNG (chọn nhiều phương án). Hiện chọn:{' '}
                       <strong>{(question.correctIndexes ?? []).map((value) => OPTION_LABELS[value]).join(', ') || 'chưa chọn'}</strong>
                     </p>
@@ -271,7 +273,7 @@ export function ExtraQuestionsEditor({
                   <div className="space-y-2">
                     {(question.statements ?? []).map((statement, statementIndex) => (
                       <div key={statementIndex} className="flex items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-xs font-bold text-rose-700">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
                           {String.fromCharCode(97 + statementIndex)}
                         </span>
                         <input
@@ -283,7 +285,7 @@ export function ExtraQuestionsEditor({
                             update(question.id, { statements });
                           }}
                           placeholder={`Ý nhận định ${String.fromCharCode(97 + statementIndex)}...`}
-                          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20"
+                          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
                         />
                         <div className="flex shrink-0 gap-1">
                           {[true, false].map((value) => (
@@ -301,7 +303,7 @@ export function ExtraQuestionsEditor({
                                   ? value
                                     ? 'bg-emerald-600 text-white shadow-sm'
                                     : 'bg-rose-600 text-white shadow-sm'
-                                  : 'border border-slate-200 bg-white text-slate-500 hover:text-slate-700',
+                                  : 'border border-slate-200 bg-white text-slate-500 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
                               )}
                             >
                               {value ? 'Đ' : 'S'}
@@ -310,7 +312,7 @@ export function ExtraQuestionsEditor({
                         </div>
                       </div>
                     ))}
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       Chọn Đ (Đúng) hoặc S (Sai) cho từng ý. Mỗi ý đúng được {question.points && (question.statements ?? []).length ? (question.points / (question.statements ?? []).length).toFixed(2) : '0'} điểm.
                     </p>
                   </div>
@@ -325,7 +327,7 @@ export function ExtraQuestionsEditor({
                   }
                   rows={2}
                   placeholder="Lời giải (học sinh xem sau khi nộp bài)..."
-                  className="w-full resize-y rounded-xl border border-amber-200 bg-amber-50/50 px-3 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full resize-y rounded-xl border border-amber-200 bg-amber-50/50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-amber-400 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-slate-100 dark:placeholder:text-slate-400"
                 />
               </div>
             ) : null}
@@ -337,7 +339,7 @@ export function ExtraQuestionsEditor({
         <button
           type="button"
           onClick={() => addQuestion('multi-mcq')}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-indigo-300 py-3 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-indigo-300 py-3 text-xs font-bold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-500/40 dark:text-indigo-300 dark:hover:bg-indigo-500/10"
         >
           <Plus className="size-4" />
           Thêm TN nhiều đáp án
@@ -345,7 +347,7 @@ export function ExtraQuestionsEditor({
         <button
           type="button"
           onClick={() => addQuestion('true-false')}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-rose-300 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10"
         >
           <Plus className="size-4" />
           Thêm câu Đúng/Sai

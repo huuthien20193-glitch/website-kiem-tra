@@ -351,17 +351,17 @@ export const SUBJECTS = [
 ];
 
 export const SUBJECT_STYLES: Record<string, string> = {
-  'Toán học': 'bg-emerald-50 text-emerald-700 ring-emerald-600/10',
-  'Tin học': 'bg-sky-50 text-sky-700 ring-sky-600/10',
-  'Vật lý': 'bg-indigo-50 text-indigo-700 ring-indigo-600/10',
-  'Hóa học': 'bg-amber-50 text-amber-700 ring-amber-600/10',
-  'Tiếng Anh': 'bg-violet-50 text-violet-700 ring-violet-600/10',
-  'Ngữ văn': 'bg-rose-50 text-rose-700 ring-rose-600/10',
-  'Sinh học': 'bg-lime-50 text-lime-700 ring-lime-600/10',
-  'Lịch sử': 'bg-orange-50 text-orange-700 ring-orange-600/10',
-  'Địa lý': 'bg-cyan-50 text-cyan-700 ring-cyan-600/10',
+  'Toán học': 'bg-emerald-50 text-emerald-700 ring-emerald-600/10 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
+  'Tin học': 'bg-sky-50 text-sky-700 ring-sky-600/10 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30',
+  'Vật lý': 'bg-indigo-50 text-indigo-700 ring-indigo-600/10 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30',
+  'Hóa học': 'bg-amber-50 text-amber-700 ring-amber-600/10 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+  'Tiếng Anh': 'bg-violet-50 text-violet-700 ring-violet-600/10 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30',
+  'Ngữ văn': 'bg-rose-50 text-rose-700 ring-rose-600/10 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30',
+  'Sinh học': 'bg-lime-50 text-lime-700 ring-lime-600/10 dark:bg-lime-500/15 dark:text-lime-300 dark:ring-lime-500/30',
+  'Lịch sử': 'bg-orange-50 text-orange-700 ring-orange-600/10 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30',
+  'Địa lý': 'bg-cyan-50 text-cyan-700 ring-cyan-600/10 dark:bg-cyan-500/15 dark:text-cyan-300 dark:ring-cyan-500/30',
 };
 
 export function subjectStyle(subject?: string) {
-  return SUBJECT_STYLES[subject || ''] || 'bg-slate-100 text-slate-700 ring-slate-600/10';
+  return SUBJECT_STYLES[subject || ''] || 'bg-slate-100 text-slate-700 ring-slate-600/10 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-600';
 }

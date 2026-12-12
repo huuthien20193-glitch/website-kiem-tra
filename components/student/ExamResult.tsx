@@ -11,15 +11,17 @@ import {
   Lightbulb,
   Printer,
   X,
-} from 'lucide-react';import type { Exam, ExamAnswerKey, Submission } from '@/lib/types';
+} from 'lucide-react';
+import type { Exam, ExamAnswerKey, ExtraQuestion, McqExplanation, Submission } from '@/lib/types';
 import { EXTRA_KIND_LABELS, OPTION_LABELS } from '@/lib/types';
 import { loadExams } from '@/lib/storage';
 import { fetchExamFromCloud } from '@/lib/supabase';
 import { aiAnalyzeResult, aiGeneratePracticeExam } from '@/lib/ai';
 import { analyzeDiagnostically, buildDiagnosticInput } from '@/lib/diagnostic';
 import type { DiagnosticReport } from '@/lib/diagnostic';
-import { cn, formatNumber, isPending, progressPercent } from '@/lib/utils';
+import { cn, formatNumber, isPending, progressPercent, round1 } from '@/lib/utils';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useToast } from '@/components/ui/FeedbackProvider';
 import { DiagnosticPanel } from '@/components/student/DiagnosticPanel';
 
 type ExamResultProps = {
@@ -28,6 +30,26 @@ type ExamResultProps = {
   /** Mở bài luyện tập bù do AI tạo từ lỗ hổng của bài nộp này (chế độ ôn tập). */
   onPracticeExam?: (exam: Exam) => void;
 };
+
+function normalizePracticeKind(rawKind: unknown, question: Record<string, unknown>): string {
+  const value = typeof rawKind === 'string' ? rawKind.trim().toLowerCase() : '';
+  if (value === 'mcq' || value.includes('trắc nghiệm 1') || value === 'trắc nghiệm' || value === 'trac nghiem') {
+    return Array.isArray(question.correctIndexes) ? 'multi-mcq' : 'mcq';
+  }
+  if (value === 'multi-mcq' || value.includes('nhiều đáp án') || value.includes('nhieu dap an')) return 'multi-mcq';
+  if (value === 'true-false' || value.includes('đúng/sai') || value.includes('dung/sai') || value.includes('đúng sai')) return 'true-false';
+  if (value === 'fill-blank' || value.includes('điền khuyết') || value.includes('dien khuyet')) return 'fill-blank';
+  if (value === 'calculation' || value.includes('tính toán') || value.includes('tinh toan')) return 'calculation';
+  if (value === 'short' || value.includes('trả lời ngắn') || value.includes('tra loi ngan')) return 'short';
+  if (value === 'essay' || value.includes('tự luận') || value.includes('tu luan')) return 'essay';
+  // Tự suy luận theo cấu trúc trường nếu AI trả nhãn khác.
+  if (Array.isArray(question.statements) && question.statements.length > 0) return 'true-false';
+  if (Array.isArray(question.correctIndexes) && question.correctIndexes.length > 0) return 'multi-mcq';
+  if (Array.isArray(question.options) && question.options.length > 0) return 'mcq';
+  if (Array.isArray(question.subParts) && question.subParts.length > 0) return 'essay';
+  if (typeof question.answer === 'string' || Array.isArray(question.blanks)) return 'short';
+  return 'mcq';
+}
 
 export function buildPracticeExamFromQuestions(input: {
   examTitle: string;
@@ -38,37 +60,100 @@ export function buildPracticeExamFromQuestions(input: {
 }): Exam | null {
   const mcqQuestions: NonNullable<Exam['mcqQuestions']> = [];
   const mcqCorrectIndexes: number[] = [];
+  const mcqExplanations: McqExplanation[] = [];
+  const extraQuestions: ExtraQuestion[] = [];
   const shortAnswerQuestions: Exam['shortAnswerQuestions'] = [];
   const essayQuestions: Exam['essayQuestions'] = [];
 
   for (const question of input.questions) {
-    const kind = typeof question.kind === 'string' ? question.kind : '';
-    const content = typeof question.content === 'string' ? question.content : '';
+    const kind = normalizePracticeKind(question.kind, question);
+    const content = typeof question.content === 'string' ? question.content.trim() : '';
     const topic = typeof question.topic === 'string' && question.topic ? question.topic : input.topics[0] ?? 'Chung';
     const level = typeof question.level === 'string' && question.level ? question.level : 'thông hiểu';
-    const points = Number(question.points) || 2;
+    const points = Math.max(0.25, Number(question.points) || 1);
+    const explanationText = typeof question.explanation === 'string' ? question.explanation.trim() : '';
 
     if (kind === 'mcq') {
-      const options = Array.isArray(question.options) ? (question.options as unknown[]).map((option) => String(option)) : [];
-      const correctIndex = Number(question.correctIndex ?? 0);
-      const fallbackOptions = ['A. Chọn phương án đúng', 'B. Chọn phương án đúng', 'C. Chọn phương án đúng', 'D. Chọn phương án đúng'];
+      const options = Array.isArray(question.options)
+        ? (question.options as unknown[]).slice(0, 4).map((option) => String(option ?? '').trim())
+        : [];
+      while (options.length < 4) options.push('');
+      const correctIndex = Math.min(3, Math.max(0, Math.round(Number(question.correctIndex ?? 0) || 0)));
       mcqQuestions.push({
         content,
-        options: options.length > 0 ? options : fallbackOptions,
+        options,
         topic,
         level,
       });
-      mcqCorrectIndexes.push(Number.isFinite(correctIndex) && correctIndex >= 0 ? correctIndex : 0);
+      mcqCorrectIndexes.push(correctIndex);
+      mcqExplanations.push({ text: explanationText, images: [] });
       continue;
     }
 
-    if (kind === 'short') {
-      shortAnswerQuestions.push({
-        id: `ai-${shortAnswerQuestions.length + 1}`,
-        questionLabel: `Câu ${shortAnswerQuestions.length + 1}`,
+    if (kind === 'multi-mcq') {
+      const options = Array.isArray(question.options)
+        ? (question.options as unknown[]).slice(0, 4).map((option) => String(option ?? '').trim())
+        : [];
+      while (options.length < 4) options.push('');
+      const correctIndexes = Array.isArray(question.correctIndexes)
+        ? [...new Set((question.correctIndexes as unknown[]).map((v) => Math.min(3, Math.max(0, Math.round(Number(v) || 0)))))]
+        : [0];
+      extraQuestions.push({
+        id: `ai-extra-${extraQuestions.length + 1}`,
+        kind: 'multi-mcq',
+        questionLabel: `Câu ${mcqQuestions.length + extraQuestions.length + 1}`,
         points,
         content,
-        answer: typeof question.answer === 'string' ? question.answer : '',
+        options,
+        correctIndexes,
+        explanation: explanationText ? { text: explanationText, images: [] } : undefined,
+        topic,
+        level,
+      });
+      continue;
+    }
+
+    if (kind === 'true-false') {
+      const statements = Array.isArray(question.statements)
+        ? (question.statements as Array<{ text?: unknown; answer?: unknown }>).slice(0, 4).map((s) => ({
+            text: String(s?.text ?? '').trim(),
+            answer: s?.answer === true || s?.answer === 'true' || s?.answer === 'Đúng' || s?.answer === 'đúng',
+          }))
+        : [];
+      if (statements.length > 0) {
+        extraQuestions.push({
+          id: `ai-extra-${extraQuestions.length + 1}`,
+          kind: 'true-false',
+          questionLabel: `Câu ${mcqQuestions.length + extraQuestions.length + 1}`,
+          points,
+          content,
+          statements,
+          explanation: explanationText ? { text: explanationText, images: [] } : undefined,
+          topic,
+          level,
+        });
+      }
+      continue;
+    }
+
+    if (kind === 'short' || kind === 'fill-blank' || kind === 'calculation') {
+      let answer = typeof question.answer === 'string' ? question.answer.trim() : String(question.answer ?? '').trim();
+      if (kind === 'fill-blank' && !answer && Array.isArray(question.blanks)) {
+        answer = (question.blanks as Array<{ answer?: unknown }>)
+          .map((b) => String(b?.answer ?? '').trim())
+          .filter(Boolean)
+          .join(' | ');
+      }
+      shortAnswerQuestions.push({
+        id: `ai-short-${shortAnswerQuestions.length + 1}`,
+        questionLabel: `Câu ${mcqQuestions.length + extraQuestions.length + shortAnswerQuestions.length + 1}`,
+        points,
+        content,
+        answer,
+        kind: kind === 'fill-blank' ? 'fill-blank' : kind === 'calculation' ? 'calculation' : 'text',
+        explanation: explanationText ? { text: explanationText, images: [] } : undefined,
+        topic,
+        level,
       });
       continue;
     }
@@ -80,10 +165,10 @@ export function buildPracticeExamFromQuestions(input: {
             content: String(part?.content ?? ''),
             points: Number(part?.points) || points,
           }))
-        : [{ label: 'Trả lời', content, points }];
+        : [{ label: 'a', content, points }];
       essayQuestions.push({
         id: `ai-essay-${essayQuestions.length + 1}`,
-        questionLabel: `Câu ${essayQuestions.length + 1}`,
+        questionLabel: `Câu ${mcqQuestions.length + extraQuestions.length + shortAnswerQuestions.length + essayQuestions.length + 1}`,
         points,
         subParts,
         topic,
@@ -93,9 +178,17 @@ export function buildPracticeExamFromQuestions(input: {
   }
 
   const mcqCount = mcqQuestions.length;
-  if (mcqCount === 0 && shortAnswerQuestions.length === 0 && essayQuestions.length === 0) {
+  if (mcqCount === 0 && extraQuestions.length === 0 && shortAnswerQuestions.length === 0 && essayQuestions.length === 0) {
     return null;
   }
+
+  const mcqPointPerQ = 1;
+  const totalPoints = round1(
+    mcqCount * mcqPointPerQ +
+      extraQuestions.reduce((sum, q) => sum + q.points, 0) +
+      shortAnswerQuestions.reduce((sum, q) => sum + q.points, 0) +
+      essayQuestions.reduce((sum, q) => sum + q.points, 0),
+  );
 
   return {
     id: `ai-practice-${Date.now()}`,
@@ -103,22 +196,25 @@ export function buildPracticeExamFromQuestions(input: {
     subject: input.subject,
     grade: input.grade as Exam['grade'],
     durationMinutes: 30,
-    totalPoints: Math.max(2, mcqCount * 2 + shortAnswerQuestions.reduce((sum, question) => sum + question.points, 0) + essayQuestions.reduce((sum, question) => sum + question.points, 0)),
+    totalPoints: Math.max(1, totalPoints),
     type: 'practice',
     status: 'Đã xuất bản',
     mcqImages: [],
     mcqCount,
-    mcqPointPerQ: 2,
+    mcqPointPerQ,
     mcqAnswers: mcqCorrectIndexes,
     mcqQuestions: mcqQuestions.length > 0 ? mcqQuestions : [],
+    mcqExplanationEnabled: true,
+    mcqExplanations,
+    extraQuestions,
     shortAnswerQuestions,
     essayQuestions,
-    extraQuestions: [],
     createdAt: new Date().toISOString(),
   };
 }
 
 export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultProps) {
+  const toast = useToast();
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [answerKey, setAnswerKey] = useState<ExamAnswerKey | null>(null);
@@ -178,10 +274,20 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
 
   const scoreRingRadius = 52;
   const scoreRingCircumference = 2 * Math.PI * scoreRingRadius;
-  const scorePercent = exam && exam.totalPoints > 0 ? Math.round((submission.score / exam.totalPoints) * 100) : 0;
+  const inferredMaxPoints =
+    exam && exam.totalPoints > 0
+      ? exam.totalPoints
+      : Math.max(
+          10,
+          submission.score,
+          extraDetails.reduce((sum, d) => sum + d.maxPoints, 0) +
+            shortAnswerDetails.reduce((sum, d) => sum + d.maxPoints, 0) +
+            submission.essayDetails.reduce((sum, d) => sum + d.maxPoints, 0),
+        );
+  const scorePercent =
+    inferredMaxPoints > 0 ? Math.min(100, Math.max(0, Math.round((submission.score / inferredMaxPoints) * 100))) : 0;
 
   const diagnosticAnswers = useMemo(() => {
-    if (!exam) return [];
     try {
       return buildDiagnosticInput(submission, exam).answers;
     } catch {
@@ -190,13 +296,13 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
   }, [exam, submission]);
 
   const localDiagnostic = useMemo<DiagnosticReport | null>(() => {
-    if (!exam) return null;
+    if (diagnosticAnswers.length === 0) return null;
     try {
       return analyzeDiagnostically(buildDiagnosticInput(submission, exam));
     } catch {
       return null;
     }
-  }, [exam, submission]);
+  }, [diagnosticAnswers.length, exam, submission]);
 
   const diagnosticReport = aiReport ?? localDiagnostic;
 
@@ -210,15 +316,15 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
   }, [localDiagnostic]);
 
   const handleRunAiAnalysis = async () => {
-    if (aiLoading || !exam) return;
+    if (aiLoading || diagnosticAnswers.length === 0) return;
     setAiLoading(true);
     try {
       const response = await aiAnalyzeResult({
         examTitle: submission.examTitle,
-        subject: exam.subject,
-        grade: exam.grade,
-        totalPoints: exam.totalPoints,
-        durationMinutes: exam.durationMinutes,
+        subject: exam?.subject || 'Chung',
+        grade: exam?.grade,
+        totalPoints: inferredMaxPoints,
+        durationMinutes: exam?.durationMinutes || 45,
         studentScore: submission.score,
         mcqCorrectCount: submission.mcqCorrectCount,
         mcqCount: submission.mcqCount,
@@ -227,37 +333,51 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
       });
       if (response.report) {
         setAiReport(response.report as unknown as DiagnosticReport);
+        toast.success('Đã hoàn tất phân tích sâu AI', 'Báo cáo đã được cập nhật chi tiết bên dưới.');
       }
-    } catch {
-      // Bỏ qua — vẫn hiển thị báo cáo phân tích local.
+    } catch (error) {
+      toast.error(
+        'Không thể phân tích bằng AI',
+        error instanceof Error ? error.message : 'Vui lòng kiểm tra kết nối hoặc API key Gemini.',
+      );
     } finally {
       setAiLoading(false);
     }
   };
 
   const handleGeneratePractice = async () => {
-    if (generatingPractice || !exam || !onPracticeExam) return;
+    if (generatingPractice || !onPracticeExam) return;
     setGeneratingPractice(true);
     try {
+      const subject = exam?.subject || 'Chung';
+      const title = exam?.title || submission.examTitle;
       const response = await aiGeneratePracticeExam({
-        subject: exam.subject,
-        grade: exam.grade ?? 0,
+        subject,
+        grade: exam?.grade ?? 9,
         topics: focusTopics,
-        count: 8,
+        count: 6,
         difficulty: 'trung bình',
-        examTitle: `Bài luyện tập bù - ${exam.title}`,
+        examTitle: `Bài luyện tập bù - ${title}`,
       });
       const questions = Array.isArray(response.questions) ? response.questions : [];
       const generated = buildPracticeExamFromQuestions({
-        examTitle: typeof response.examTitle === 'string' && response.examTitle ? response.examTitle : `Bài luyện tập bù - ${exam.title}`,
-        subject: exam.subject,
-        grade: exam.grade,
+        examTitle: typeof response.examTitle === 'string' && response.examTitle ? response.examTitle : `Bài luyện tập bù - ${title}`,
+        subject,
+        grade: exam?.grade,
         topics: focusTopics,
         questions,
       });
-      if (generated) onPracticeExam(generated);
-    } catch {
-      // Bỏ qua lỗi AI — không chặn kết quả.
+      if (generated) {
+        toast.success('Đã tạo bài luyện tập bù', `${questions.length} câu hỏi xoáy vào các chủ đề cần ôn.`);
+        onPracticeExam(generated);
+      } else {
+        toast.info('Chưa tạo được bài luyện tập', 'AI chưa trả về câu hỏi hợp lệ. Vui lòng thử lại.');
+      }
+    } catch (error) {
+      toast.error(
+        'Không thể tạo bài luyện tập',
+        error instanceof Error ? error.message : 'Vui lòng kiểm tra kết nối hoặc API key Gemini.',
+      );
     } finally {
       setGeneratingPractice(false);
     }
@@ -265,26 +385,28 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans dark:bg-slate-950 dark:text-slate-100">
-      <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur no-print dark:border-slate-800 dark:bg-slate-900/90">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur no-print dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <ArrowLeft className="size-4" />
             Về danh sách đề
           </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800"
-          >
-            <Printer className="size-4" />
-            In kết quả
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700"
+            >
+              <Printer className="size-4" />
+              In kết quả
+            </button>
             <ThemeToggle />
           </div>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 pb-16 sm:p-6 lg:p-8">
@@ -314,7 +436,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                   strokeLinecap="round"
                   strokeDasharray={scoreRingCircumference}
                   strokeDashoffset={scoreRingCircumference * (1 - scorePercent / 100)}
-                  transform="rotate(-90 64 64)"
+                  className="transition-all duration-700"
                 />
               </svg>
               <div>
@@ -354,19 +476,19 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
           ) : null}
         </section>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <Award className="size-4" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Chi tiết trắc nghiệm</h2>
-                <p className="text-xs font-medium text-slate-500">Đáp án đúng màu xanh, câu sai màu đỏ</p>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Chi tiết trắc nghiệm</h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Đáp án đúng màu xanh, câu sai màu đỏ</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 {correctPercent}% chính xác
               </span>
               {explanationEnabled &&
@@ -377,8 +499,8 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition',
                     showExplanation
-                      ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
-                      : 'bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-800',
+                      ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40'
+                      : 'bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-800 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-amber-500/15 dark:hover:text-amber-300',
                   )}
                   aria-pressed={showExplanation}
                 >
@@ -399,28 +521,30 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                     key={index}
                     className={cn(
                       'rounded-2xl border px-3 py-2.5',
-                      isCorrect ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60',
+                      isCorrect
+                        ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-rose-200 bg-rose-50/60 dark:border-rose-500/30 dark:bg-rose-500/10',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {isCorrect ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-4 text-rose-500" />
+                          <CircleX className="size-4 text-rose-500 dark:text-rose-400" />
                         )}
-                        <span className="text-xs font-bold text-slate-800">Câu {index + 1}</span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Câu {index + 1}</span>
                       </div>
                       <div className="text-right">
-                        <p className="text-xs font-bold text-slate-600">
+                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
                           Bạn chọn:{' '}
-                          <span className={isCorrect ? 'text-emerald-700' : 'text-rose-600'}>
+                          <span className={isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}>
                             {studentOption !== undefined ? OPTION_LABELS[studentOption] : 'Bỏ trống'}
                           </span>
                         </p>
                         {!isCorrect ? (
-                          <p className="text-xs font-semibold text-slate-500">
-                            Đáp án: <span className="font-bold text-emerald-700">{OPTION_LABELS[correctOption]}</span>
+                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            Đáp án: <span className="font-bold text-emerald-700 dark:text-emerald-300">{OPTION_LABELS[correctOption]}</span>
                           </p>
                         ) : null}
                       </div>
@@ -428,20 +552,20 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
 
                     {submission.mcqQuestions?.[index] ? (
                       <div className="mt-1.5">
-                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-500">
+                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-500 dark:text-slate-400">
                           {submission.mcqQuestions[index]!.content}
                         </p>
                       </div>
                     ) : null}
 
                     {showExplanation && explanationEnabled ? (
-                      <div className="mt-2 border-t border-slate-200/70 pt-2">
+                      <div className="mt-2 border-t border-slate-200/70 pt-2 dark:border-slate-700">
                         {getExplanation(index)?.text ? (
-                          <p className="whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600">
+                          <p className="whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                             {getExplanation(index)?.text}
                           </p>
                         ) : (
-                          <p className="text-xs font-medium italic text-slate-500">
+                          <p className="text-xs font-medium italic text-slate-500 dark:text-slate-400">
                             Không có lời giải cho câu này.
                           </p>
                         )}
@@ -454,7 +578,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                                 src={image}
                                 alt={`Lời giải câu ${index + 1} - ảnh ${imageIndex + 1}`}
                                 onClick={() => setPreviewImage(image)}
-                                className="h-16 w-full cursor-zoom-in rounded-lg border border-slate-200 bg-slate-900 object-contain p-0.5"
+                                className="h-16 w-full cursor-zoom-in rounded-lg border border-slate-200 bg-slate-900 object-contain p-0.5 dark:border-slate-700"
                               />
                             ))}
                           </div>
@@ -466,25 +590,25 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
               })}
             </div>
           ) : (
-            <p className="mt-4 text-xs font-medium text-slate-500">Bài thi không có phần trắc nghiệm.</p>
+            <p className="mt-4 text-xs font-medium text-slate-500 dark:text-slate-400">Bài thi không có phần trắc nghiệm.</p>
           )}
         </section>
 
         {hasExtras ? (
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                   <Award className="size-4" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Phần trắc nghiệm mở rộng</h2>
-                  <p className="text-xs font-medium text-slate-500">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần trắc nghiệm mở rộng</h2>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     TN nhiều đáp án và Đúng/Sai — hệ thống tự động chấm
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
+              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                 {formatNumber(extraScore)}đ
               </span>
             </div>
@@ -497,52 +621,54 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                     key={`${detail.questionId}-${index}`}
                     className={cn(
                       'rounded-2xl border p-3',
-                      correct ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50',
+                      correct
+                        ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-rose-200 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10',
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         {correct ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-4 text-rose-500" />
+                          <CircleX className="size-4 text-rose-500 dark:text-rose-400" />
                         )}
-                        <span className="text-xs font-bold text-slate-800">{detail.questionLabel}</span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{detail.questionLabel}</span>
                         <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-bold text-white">
                           {EXTRA_KIND_LABELS[detail.kind] ?? detail.kind}
                         </span>
                       </div>
-                      <span className={cn('text-xs font-bold', correct ? 'text-emerald-700' : 'text-rose-600')}>
+                      <span className={cn('text-xs font-bold', correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400')}>
                         {formatNumber(detail.score)}/{formatNumber(detail.maxPoints)}đ
                       </span>
                     </div>
 
                     {detail.questionContent ? (
-                      <p className="mt-2 whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600">
+                      <p className="mt-2 whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                         {detail.questionContent}
                       </p>
                     ) : null}
 
                     <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                      <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100">
-                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                      <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:ring-slate-700">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                           Bạn chọn
                         </p>
                         <p
                           className={cn(
                             'mt-0.5 text-xs font-bold',
-                            correct ? 'text-emerald-700' : 'text-rose-600',
+                            correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400',
                           )}
                         >
                           {detail.studentAnswer || 'Bỏ trống'}
                         </p>
                       </div>
                       {!correct ? (
-                        <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:ring-slate-700">
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Đáp án đúng
                           </p>
-                          <p className="mt-0.5 text-xs font-bold text-emerald-700">{detail.correctAnswer}</p>
+                          <p className="mt-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">{detail.correctAnswer}</p>
                         </div>
                       ) : null}
                     </div>
@@ -554,20 +680,20 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
         ) : null}
 
         {shortAnswerDetails.length > 0 ? (
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="flex size-8 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
                   <Award className="size-4" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">Phần trả lời ngắn</h2>
-                  <p className="text-xs font-medium text-slate-500">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần trả lời ngắn</h2>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Hệ thống tự động chấm theo đáp án của giáo viên
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
+              <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
                 {formatNumber(shortAnswerScore)}đ
               </span>
             </div>
@@ -581,25 +707,25 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                     className={cn(
                       'rounded-2xl border p-3',
                       correct
-                        ? 'border-emerald-200 bg-emerald-50/50'
-                        : 'border-rose-200 bg-rose-50/50',
+                        ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-rose-200 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10',
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {correct ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-4 text-rose-500" />
+                          <CircleX className="size-4 text-rose-500 dark:text-rose-400" />
                         )}
-                        <span className="text-xs font-bold text-slate-800">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                           {detail.questionLabel}
                         </span>
                       </div>
                       <span
                         className={cn(
                           'text-xs font-bold',
-                          correct ? 'text-emerald-700' : 'text-rose-600',
+                          correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400',
                         )}
                       >
                         {formatNumber(detail.score)}/{formatNumber(detail.maxPoints)}đ
@@ -607,31 +733,31 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                     </div>
 
                     {detail.questionContent ? (
-                      <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600">
+                      <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                         {detail.questionContent}
                       </p>
                     ) : null}
 
                     <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                      <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100">
-                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                      <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:ring-slate-700">
+                        <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                           Bạn trả lời
                         </p>
                         <p
                           className={cn(
                             'mt-0.5 text-xs font-bold',
-                            correct ? 'text-emerald-700' : 'text-rose-600',
+                            correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400',
                           )}
                         >
                           {detail.studentAnswer || 'Bỏ trống'}
                         </p>
                       </div>
                       {!correct ? (
-                        <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                        <div className="rounded-xl bg-white/70 px-2.5 py-1.5 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:ring-slate-700">
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Đáp án đúng
                           </p>
-                          <p className="mt-0.5 text-xs font-bold text-emerald-700">
+                          <p className="mt-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                             {detail.correctAnswer}
                           </p>
                         </div>
@@ -639,13 +765,13 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                     </div>
 
                     {showExplanation && explanationEnabled ? (
-                      <div className="mt-2 border-t border-slate-200/70 pt-2">
+                      <div className="mt-2 border-t border-slate-200/70 pt-2 dark:border-slate-700">
                         {detail.explanation?.text ? (
-                          <p className="whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600">
+                          <p className="whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                             {detail.explanation.text}
                           </p>
                         ) : (
-                          <p className="text-xs font-medium italic text-slate-500">
+                          <p className="text-xs font-medium italic text-slate-500 dark:text-slate-400">
                             Không có lời giải cho câu này.
                           </p>
                         )}
@@ -658,7 +784,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                                 src={image}
                                 alt={`Lời giải ${detail.questionLabel} - ảnh ${imageIndex + 1}`}
                                 onClick={() => setPreviewImage(image)}
-                                className="h-16 w-full cursor-zoom-in rounded-lg border border-slate-200 bg-slate-900 object-contain p-0.5"
+                                className="h-16 w-full cursor-zoom-in rounded-lg border border-slate-200 bg-slate-900 object-contain p-0.5 dark:border-slate-700"
                               />
                             ))}
                           </div>
@@ -673,31 +799,31 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
         ) : null}
 
         {submission.essayDetails.length > 0 ? (
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6">
-            <div className="border-b border-slate-100 pb-4">
-              <h2 className="text-sm font-bold text-slate-900">Phần tự luận</h2>
-              <p className="text-xs font-medium text-slate-500">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Phần tự luận</h2>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {pending ? 'Bài làm đã được gửi tới giáo viên để chấm điểm.' : 'Điểm và nhận xét từ giáo viên.'}
               </p>
             </div>
 
             <div className="mt-4 space-y-3">
               {submission.essayDetails.map((detail, index) => (
-                <div key={`${detail.questionId}-${index}`} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div key={`${detail.questionId}-${index}`} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex size-7 items-center justify-center rounded-lg bg-white text-xs font-bold text-teal-700 shadow-sm ring-1 ring-slate-200">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-white text-xs font-bold text-teal-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-teal-300 dark:ring-slate-700">
                         {index + 1}
                       </span>
-                      <h3 className="text-sm font-bold text-slate-900">{detail.questionLabel}</h3>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{detail.questionLabel}</h3>
                     </div>
-                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-500/30">
                       {formatNumber(detail.score)}/{formatNumber(detail.maxPoints)} điểm
                     </span>
                   </div>
 
                   {detail.questionContent ? (
-                    <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600">{detail.questionContent}</p>
+                    <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">{detail.questionContent}</p>
                   ) : null}
 
                   {detail.studentImages.length > 0 ? (
@@ -707,7 +833,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                           key={imageIndex}
                           type="button"
                           onClick={() => setPreviewImage(image)}
-                          className="flex h-24 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1"
+                          className="flex h-24 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1 dark:border-slate-700"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={image} alt={`Bài làm ${imageIndex + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
@@ -715,13 +841,13 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-3 text-xs font-semibold text-rose-500">Không có ảnh bài làm cho câu này.</p>
+                    <p className="mt-3 text-xs font-semibold text-rose-500 dark:text-rose-400">Không có ảnh bài làm cho câu này.</p>
                   )}
 
                   {detail.comment ? (
-                    <div className="mt-3 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">
-                      <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Nhận xét của giáo viên</p>
-                      <p className="mt-0.5 text-xs font-medium leading-relaxed text-slate-700">{detail.comment}</p>
+                    <div className="mt-3 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                      <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nhận xét của giáo viên</p>
+                      <p className="mt-0.5 text-xs font-medium leading-relaxed text-slate-700 dark:text-slate-200">{detail.comment}</p>
                     </div>
                   ) : null}
                 </div>
@@ -731,14 +857,14 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
         ) : null}
 
         {answerKey?.enabled && (answerKey.text.trim() || answerKey.images.length > 0) ? (
-          <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
-            <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/70 p-4 sm:p-6">
+          <section className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm dark:border-emerald-500/30 dark:bg-slate-900">
+            <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50/70 p-4 sm:p-6 dark:border-emerald-500/20 dark:bg-emerald-500/10">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
                 <KeyRound className="size-4" />
               </span>
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Đáp án của đề</h2>
-                <p className="text-xs font-medium text-slate-500">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Đáp án của đề</h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Đáp án đầy đủ do giáo viên công bố sau khi học sinh nộp bài.
                 </p>
               </div>
@@ -746,8 +872,8 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
 
             <div className="space-y-4 p-4 sm:p-6">
               {answerKey.text.trim() ? (
-                <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70">
-                  <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-slate-700">
+                <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70 dark:bg-slate-800 dark:ring-slate-700">
+                  <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-slate-700 dark:text-slate-200">
                     {answerKey.text}
                   </p>
                 </div>
@@ -760,7 +886,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                       key={`${index}-${image.slice(-24)}`}
                       type="button"
                       onClick={() => setPreviewImage(image)}
-                      className="flex h-40 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1"
+                      className="flex h-40 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1 dark:border-slate-700"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -790,21 +916,21 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
         ) : null}
 
         {submission.mcqImages.length > 0 ? (
-          <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-            <summary className="cursor-pointer list-none px-5 py-4 text-sm font-bold text-slate-700 marker:hidden">
+          <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <summary className="cursor-pointer list-none px-5 py-4 text-sm font-bold text-slate-700 marker:hidden dark:text-slate-200">
               <span className="flex items-center justify-between gap-2">
                 Xem lại ảnh đề trắc nghiệm
-                <span className="text-xs font-bold text-emerald-600 group-open:hidden">Mở</span>
-                <span className="hidden text-xs font-bold text-slate-500 group-open:inline">Đóng</span>
+                <span className="text-xs font-bold text-emerald-600 group-open:hidden dark:text-emerald-400">Mở</span>
+                <span className="hidden text-xs font-bold text-slate-500 group-open:inline dark:text-slate-400">Đóng</span>
               </span>
             </summary>
-            <div className="space-y-3 border-t border-slate-100 p-4">
+            <div className="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800">
               {submission.mcqImages.map((image, index) => (
                 <button
                   key={index}
                   type="button"
                   onClick={() => setPreviewImage(image)}
-                  className="block w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 p-1"
+                  className="block w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 p-1 dark:border-slate-700"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={image} alt={`Trang đề ${index + 1}`} className="w-full rounded-xl object-contain" />
@@ -825,7 +951,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+            className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             In kết quả
           </button>

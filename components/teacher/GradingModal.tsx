@@ -207,11 +207,11 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
               {initials(submission.studentName)}
             </span>
             <div className="min-w-0">
-              <h2 className="truncate text-base font-bold text-slate-900">
+              <h2 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
                 {submission.studentName}{' '}
-                <span className="font-semibold text-slate-500">({submission.studentClass})</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">({submission.studentClass})</span>
               </h2>
-              <p className="truncate text-xs font-medium text-slate-500">{submission.examTitle}</p>
+              <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">{submission.examTitle}</p>
             </div>
           </div>
         }
@@ -219,36 +219,36 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
           <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Trắc nghiệm</p>
-                <p className="text-sm font-bold text-slate-800">{formatNumber(mcqScore)}đ</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Trắc nghiệm</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatNumber(mcqScore)}đ</p>
               </div>
               {hasExtras ? (
                 <>
-                  <div className="h-8 w-px bg-slate-200" />
+                  <div className="h-8 w-px bg-slate-200 dark:bg-slate-700" />
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Mở rộng</p>
-                    <p className="text-sm font-bold text-slate-800">{formatNumber(extraScore)}đ</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Mở rộng</p>
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatNumber(extraScore)}đ</p>
                   </div>
                 </>
               ) : null}
               {hasShortAnswers ? (
                 <>
-                  <div className="h-8 w-px bg-slate-200" />
+                  <div className="h-8 w-px bg-slate-200 dark:bg-slate-700" />
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">TL ngắn</p>
-                    <p className="text-sm font-bold text-slate-800">{formatNumber(shortAnswerTotal)}đ</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">TL ngắn</p>
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatNumber(shortAnswerTotal)}đ</p>
                   </div>
                 </>
               ) : null}
-              <div className="h-8 w-px bg-slate-200" />
+              <div className="h-8 w-px bg-slate-200 dark:bg-slate-700" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Tự luận</p>
-                <p className="text-sm font-bold text-slate-800">{formatNumber(essayTotal)}đ</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Tự luận</p>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{formatNumber(essayTotal)}đ</p>
               </div>
-              <div className="h-8 w-px bg-slate-200" />
+              <div className="h-8 w-px bg-slate-200 dark:bg-slate-700" />
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Tổng điểm</p>
-                <p className="text-lg font-bold text-emerald-600">{formatNumber(finalTotal)}đ</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Tổng điểm</p>
+                <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{formatNumber(finalTotal)}đ</p>
               </div>
             </div>
             <div className="flex gap-2">
@@ -263,13 +263,13 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
           </div>
         }
       >
-        <div className="min-h-full space-y-5 bg-slate-50/60 p-4 sm:p-6">
-          <div className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
+        <div className="min-h-full space-y-5 bg-slate-50/60 p-4 sm:p-6 dark:bg-slate-950/50">
+          <div className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5 dark:border-emerald-500/30 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
                 Phần 1 · Trắc nghiệm
               </h3>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 {submission.mcqCorrectCount}/{submission.mcqCount} câu đúng · {formatNumber(mcqScore)}đ
               </span>
             </div>
@@ -284,23 +284,25 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                       key={index}
                       className={cn(
                         'rounded-xl border p-2.5 text-center',
-                        isCorrect ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50',
+                        isCorrect
+                          ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                          : 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10',
                       )}
                     >
-                      <p className={cn('text-xs font-bold uppercase', isCorrect ? 'text-emerald-700' : 'text-rose-600')}>
+                      <p className={cn('text-xs font-bold uppercase', isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400')}>
                         Câu {index + 1}
                       </p>
-                      <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-slate-800">
+                      <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-100">
                         {isCorrect ? (
-                          <CheckCircle2 className="size-3.5 text-emerald-600" />
+                          <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-3.5 text-rose-500" />
+                          <CircleX className="size-3.5 text-rose-500 dark:text-rose-400" />
                         )}
                         {studentOption !== undefined ? OPTION_LABELS[studentOption] : '—'}
                       </p>
                       {!isCorrect ? (
-                        <p className="text-xs font-semibold text-slate-500">
-                          Đúng: <span className="font-bold text-emerald-700">{OPTION_LABELS[correctOption]}</span>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          Đúng: <span className="font-bold text-emerald-700 dark:text-emerald-300">{OPTION_LABELS[correctOption]}</span>
                         </p>
                       ) : null}
                     </div>
@@ -308,17 +310,17 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                 })}
               </div>
             ) : (
-              <p className="mt-2 text-xs font-medium text-slate-500">Bài thi không có phần trắc nghiệm.</p>
+              <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">Bài thi không có phần trắc nghiệm.</p>
             )}
           </div>
 
           {hasExtras ? (
-            <div className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5">
+            <div className="rounded-2xl border border-violet-200 bg-white p-4 sm:p-5 dark:border-violet-500/30 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-violet-800">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-violet-800 dark:text-violet-300">
                   Phần 2 · Trắc nghiệm mở rộng
                 </h3>
-                <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
+                <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                   {extraDetails.filter((detail) => detail.correct).length}/
                   {extraDetails.length} câu đúng · {formatNumber(extraScore)}đ
                 </span>
@@ -330,41 +332,43 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                     key={`${detail.questionId}-${index}`}
                     className={cn(
                       'rounded-xl border p-3',
-                      detail.correct ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50',
+                      detail.correct
+                        ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-rose-200 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10',
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         {detail.correct ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-4 text-rose-500" />
+                          <CircleX className="size-4 text-rose-500 dark:text-rose-400" />
                         )}
-                        <span className="text-xs font-bold text-slate-800">{detail.questionLabel}</span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{detail.questionLabel}</span>
                         <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[11px] font-bold text-white">
                           {EXTRA_KIND_LABELS[detail.kind] ?? detail.kind}
                         </span>
                       </div>
-                      <span className={cn('text-xs font-bold', detail.correct ? 'text-emerald-700' : 'text-rose-600')}>
+                      <span className={cn('text-xs font-bold', detail.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400')}>
                         {formatNumber(detail.score)}/{formatNumber(detail.maxPoints)}đ
                       </span>
                     </div>
                     {detail.questionContent ? (
-                      <p className="mt-1.5 whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600">
+                      <p className="mt-1.5 whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                         {detail.questionContent}
                       </p>
                     ) : null}
                     <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-                      <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100">
+                      <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:text-slate-300 dark:ring-slate-700">
                         Học sinh:{' '}
-                        <span className={cn('font-bold', detail.correct ? 'text-emerald-700' : 'text-rose-600')}>
+                        <span className={cn('font-bold', detail.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400')}>
                           {detail.studentAnswer || 'Bỏ trống'}
                         </span>
                       </p>
                       {!detail.correct ? (
-                        <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100">
+                        <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:text-slate-300 dark:ring-slate-700">
                           Đáp án:{' '}
-                          <span className="font-bold text-emerald-700">{detail.correctAnswer}</span>
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300">{detail.correctAnswer}</span>
                         </p>
                       ) : null}
                     </div>
@@ -375,12 +379,12 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
           ) : null}
 
           {hasShortAnswers ? (
-            <div className="rounded-2xl border border-sky-200 bg-white p-4 sm:p-5">
+            <div className="rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 dark:border-sky-500/30 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-sky-800">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300">
                   Phần {hasExtras ? 3 : 2} · Trả lời ngắn
                 </h3>
-                <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
+                <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
                   {shortAnswerDetails.filter((detail) => detail.correct).length}/
                   {shortAnswerDetails.length} câu đúng · {formatNumber(shortAnswerTotal)}đ
                 </span>
@@ -393,51 +397,51 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                     className={cn(
                       'rounded-xl border p-3',
                       detail.correct
-                        ? 'border-emerald-200 bg-emerald-50/50'
-                        : 'border-rose-200 bg-rose-50/50',
+                        ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                        : 'border-rose-200 bg-rose-50/50 dark:border-rose-500/30 dark:bg-rose-500/10',
                     )}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {detail.correct ? (
-                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <CircleX className="size-4 text-rose-500" />
+                          <CircleX className="size-4 text-rose-500 dark:text-rose-400" />
                         )}
-                        <span className="text-xs font-bold text-slate-800">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                           {detail.questionLabel}
                         </span>
                       </div>
                       <span
                         className={cn(
                           'text-xs font-bold',
-                          detail.correct ? 'text-emerald-700' : 'text-rose-600',
+                          detail.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400',
                         )}
                       >
                         {formatNumber(detail.score)}/{formatNumber(detail.maxPoints)}đ
                       </span>
                     </div>
                     {detail.questionContent ? (
-                      <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-600">
+                      <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
                         {detail.questionContent}
                       </p>
                     ) : null}
                     <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
-                      <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100">
+                      <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:text-slate-300 dark:ring-slate-700">
                         Học sinh:{' '}
                         <span
                           className={cn(
                             'font-bold',
-                            detail.correct ? 'text-emerald-700' : 'text-rose-600',
+                            detail.correct ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400',
                           )}
                         >
                           {detail.studentAnswer || 'Bỏ trống'}
                         </span>
                       </p>
                       {!detail.correct ? (
-                        <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100">
+                        <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100 dark:bg-slate-900/80 dark:text-slate-300 dark:ring-slate-700">
                           Đáp án:{' '}
-                          <span className="font-bold text-emerald-700">
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300">
                             {detail.correctAnswer}
                           </span>
                         </p>
@@ -450,32 +454,32 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
           ) : null}
 
           {submission.essayDetails.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-              <Award className="mx-auto size-8 text-slate-300" />
-              <p className="mt-2 text-sm font-bold text-slate-700">Bài thi không có phần tự luận</p>
-              <p className="mt-1 text-xs text-slate-500">Nhấn &quot;Hoàn tất chấm bài&quot; để xác nhận kết quả.</p>
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+              <Award className="mx-auto size-8 text-slate-300 dark:text-slate-600" />
+              <p className="mt-2 text-sm font-bold text-slate-700 dark:text-slate-200">Bài thi không có phần tự luận</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Nhấn &quot;Hoàn tất chấm bài&quot; để xác nhận kết quả.</p>
             </div>
           ) : (
             <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 Phần {2 + (hasShortAnswers ? 1 : 0) + (hasExtras ? 1 : 0)} · Tự luận ({submission.essayDetails.length} câu)
               </h3>
 
               {submission.essayDetails.map((detail, index) => (
-                <div key={`${detail.questionId}-${index}`} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                <div key={`${detail.questionId}-${index}`} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-700">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {index + 1}
                       </span>
-                      <h4 className="text-sm font-bold text-slate-900">{detail.questionLabel}</h4>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">{detail.questionLabel}</h4>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
                         Tối đa {formatNumber(detail.maxPoints)}đ
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-500">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                       Điểm câu:{' '}
-                      <span className="text-emerald-600">
+                      <span className="text-emerald-600 dark:text-emerald-400">
                         {formatNumber(questionScoreOf(detail))}/{formatNumber(detail.maxPoints)}đ
                       </span>
                     </span>
@@ -483,7 +487,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
 
                   {detail.studentImages.length > 0 ? (
                     <div className="mt-3">
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-teal-700">
+                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-teal-700 dark:text-teal-300">
                         Ảnh bài làm ({detail.studentImages.length})
                       </p>
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -492,7 +496,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                             key={imageIndex}
                             type="button"
                             onClick={() => setPreviewImage(image)}
-                            className="group relative flex h-24 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1"
+                            className="group relative flex h-24 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-900 p-1 dark:border-slate-700"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={image} alt={`Bài làm ${imageIndex + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
@@ -504,7 +508,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-500">
+                    <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-500 dark:bg-rose-500/15 dark:text-rose-400">
                       Học sinh chưa nộp ảnh cho câu này.
                     </p>
                   )}
@@ -517,16 +521,16 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                         return (
                           <div
                             key={partIndex}
-                            className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5"
+                            className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 dark:border-slate-700 dark:bg-slate-800/70"
                           >
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold uppercase text-emerald-700">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold uppercase text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                               {part.label}
                             </span>
                             <div className="min-w-40 flex-1">
-                              <p className="text-xs font-medium leading-snug text-slate-700">
+                              <p className="text-xs font-medium leading-snug text-slate-700 dark:text-slate-200">
                                 {part.content || '—'}
                               </p>
-                              <p className="mt-0.5 text-xs font-bold text-slate-500">
+                              <p className="mt-0.5 text-xs font-bold text-slate-500 dark:text-slate-400">
                                 Tối đa {formatNumber(max)}đ
                               </p>
                             </div>
@@ -541,21 +545,21 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                                   updatePartScore(detail.questionId, partIndex, event.target.value, max)
                                 }
                                 aria-label={`Điểm ý ${part.label}`}
-                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-emerald-300"
                               />
                             </div>
                             <div className="flex shrink-0 gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setPartMax(detail.questionId, partIndex, max)}
-                                className="rounded-lg bg-emerald-50 px-2 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                                className="rounded-lg bg-emerald-50 px-2 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                               >
                                 Tối đa
                               </button>
                               <button
                                 type="button"
                                 onClick={() => clearPartScore(detail.questionId, partIndex)}
-                                className="rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200"
+                                className="rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
                               >
                                 0đ
                               </button>
@@ -563,7 +567,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                           </div>
                         );
                       })}
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 px-3 py-2 text-xs font-bold text-emerald-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/70 px-3 py-2 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                         <span>
                           Tổng điểm ý tối đa:{' '}
                           {formatNumber(
@@ -573,7 +577,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                         </span>
                         <span>
                           Câu này:{' '}
-                          <span className="text-emerald-700">
+                          <span className="text-emerald-700 dark:text-emerald-200">
                             {formatNumber(questionScoreOf(detail))} / {formatNumber(detail.maxPoints)}đ
                           </span>
                         </span>
@@ -581,7 +585,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                     </div>
                   ) : (
                     <div className="mt-3">
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         Điểm câu (0 – {formatNumber(detail.maxPoints)})
                       </label>
                       <input
@@ -591,13 +595,13 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                         step={0.25}
                         value={scores[String(detail.questionId)]?.score ?? 0}
                         onChange={(event) => updateFlatScore(detail.questionId, event.target.value, detail.maxPoints)}
-                        className="w-40 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                        className="w-40 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-emerald-700 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300"
                       />
                     </div>
                   )}
 
                   <div className="mt-3">
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500">
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       Nhận xét
                     </label>
                     <input
@@ -605,7 +609,7 @@ export function GradingModal({ submission, onClose, onSave }: GradingModalProps)
                       value={scores[String(detail.questionId)]?.comment ?? ''}
                       onChange={(event) => updateComment(detail.questionId, event.target.value)}
                       placeholder="Nhận xét bài làm của học sinh..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
                     />
                   </div>
                 </div>

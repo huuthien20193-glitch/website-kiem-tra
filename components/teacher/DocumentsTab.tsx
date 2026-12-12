@@ -78,6 +78,11 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
   const [chatInput, setChatInput] = useState('');
   const [chatSending, setChatSending] = useState(false);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const docsRef = useRef<TeacherDocument[]>(documents);
+
+  useEffect(() => {
+    docsRef.current = documents;
+  }, [documents]);
 
   useEffect(() => {
     void aiReadiness().then((readiness) => {
@@ -93,7 +98,9 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
   }, [chatMessages, chatSending]);
 
   const updateDocument = (updated: TeacherDocument) => {
-    onDocumentsChange(documents.map((item) => (item.id === updated.id ? updated : item)));
+    const next = docsRef.current.map((item) => (item.id === updated.id ? updated : item));
+    docsRef.current = next;
+    onDocumentsChange(next);
     void saveDocumentToCloud(updated);
   };
 
@@ -175,7 +182,9 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
       }
 
       if (created.length > 0) {
-        onDocumentsChange([...created, ...documents]);
+        const nextList = [...created, ...docsRef.current];
+        docsRef.current = nextList;
+        onDocumentsChange(nextList);
         const ocrTargets = created.filter(needsOcr);
         const emptyText = created.filter((document) => !document.content.trim()).length;
         toast.success(
@@ -271,8 +280,8 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
             <BookOpen className="size-5" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tài liệu học tập</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">Tài liệu học tập</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Tải tài liệu lên — AI đọc, OCR tài liệu scan và dùng chúng để soạn đề kiểm tra.
             </p>
           </div>
@@ -290,7 +299,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
       ) : null}
 
       {/* Khu tải tài liệu lên */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <div
           role="button"
           tabIndex={0}
@@ -311,8 +320,8 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
           className={cn(
             'cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center outline-none transition',
             dragging
-              ? 'border-violet-500 bg-violet-50 ring-4 ring-violet-500/10'
-              : 'border-violet-300 bg-violet-50/30 hover:border-violet-400 hover:bg-violet-50/60 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10',
+              ? 'border-violet-500 bg-violet-50 ring-4 ring-violet-500/10 dark:bg-violet-500/15'
+              : 'border-violet-300 bg-violet-50/30 hover:border-violet-400 hover:bg-violet-50/60 focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 dark:border-violet-500/40 dark:bg-violet-500/5 dark:hover:bg-violet-500/10',
           )}
         >
           <input
@@ -326,34 +335,34 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
               event.target.value = '';
             }}
           />
-          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white text-violet-600 shadow-sm">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-white text-violet-600 shadow-sm dark:bg-slate-800 dark:text-violet-400">
             {uploading ? <LoaderCircle className="size-6 animate-spin" /> : <FileUp className="size-6" />}
           </span>
-          <p className="mt-3 text-sm font-bold text-slate-800">
+          <p className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100">
             {uploading ? 'Đang đọc tài liệu...' : 'Kéo thả hoặc chọn tệp tài liệu'}
           </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
+          <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             PDF · Word (.docx) · PowerPoint (.pptx) · TXT/MD · Ảnh — AI đọc được cả ảnh scan, giữ đúng thứ tự từng trang
           </p>
         </div>
       </section>
 
       {/* Danh sách tài liệu */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Tài liệu của bạn ({documents.length})</h2>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Tài liệu của bạn ({documents.length})</h2>
           {!hasSupabase ? (
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
               Chỉ lưu trên thiết bị này
             </span>
           ) : null}
         </div>
 
         {documents.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center">
-            <FileText className="mx-auto size-8 text-slate-300" />
-            <p className="mt-2 text-xs font-bold text-slate-600">Chưa có tài liệu nào</p>
-            <p className="mt-1 text-xs font-medium text-slate-500">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/50">
+            <FileText className="mx-auto size-8 text-slate-300 dark:text-slate-600" />
+            <p className="mt-2 text-xs font-bold text-slate-600 dark:text-slate-300">Chưa có tài liệu nào</p>
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
               Tải lên bài giảng, sách giáo khoa hoặc đề thi cũ để AI dựa vào đó soạn đề mới.
             </p>
           </div>
@@ -374,13 +383,13 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
               const activePageData = pages.find((page) => page.page === activePage) ?? pages[0];
 
               return (
-                <div key={document.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60">
+                <div key={document.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/60">
                   <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                     {document.fileType === 'image' && document.imageData ? (
                       <button
                         type="button"
                         onClick={() => setPreviewImage(document.imageData ?? null)}
-                        className="shrink-0 overflow-hidden rounded-xl ring-1 ring-slate-200"
+                        className="shrink-0 overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-slate-700"
                         aria-label="Xem ảnh"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -398,22 +407,22 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                         >
                           {FILE_KIND_LABELS[document.fileType]}
                         </span>
-                        <p className="truncate text-sm font-bold text-slate-800">{document.title}</p>
+                        <p className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">{document.title}</p>
                         {document.pageCount ? (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                             {document.fileType === 'pptx' ? `${document.pageCount} slide` : `${document.pageCount} trang`}
                           </span>
                         ) : null}
                         {ocrRunningId === document.id || document.ocrStatus === 'pending' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
                             <LoaderCircle className="size-3 animate-spin" /> Đang nhận diện chữ...
                           </span>
                         ) : document.ocrStatus === 'done' ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                             Đã OCR
                           </span>
                         ) : document.ocrStatus === 'failed' ? (
-                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
                             OCR lỗi
                           </span>
                         ) : null}
@@ -423,24 +432,24 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                       {detected.images + detected.tables + detected.formulas > 0 ? (
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           {detected.images > 0 ? (
-                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
                               {detected.images} hình ảnh
                             </span>
                           ) : null}
                           {detected.tables > 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-bold text-sky-700 ring-1 ring-sky-200">
+                            <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-bold text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30">
                               <Table2 className="size-3" /> {detected.tables} bảng biểu
                             </span>
                           ) : null}
                           {detected.formulas > 0 ? (
-                            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200">
+                            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30">
                               {detected.formulas} dòng công thức
                             </span>
                           ) : null}
                         </div>
                       ) : null}
 
-                      <p className="mt-0.5 text-xs font-medium text-slate-500">
+                      <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                         {document.fileName || '—'} · {formatFileSize(document.fileSize)} ·{' '}
                         {document.content.trim()
                           ? `${formatNumber(document.content.trim().split(/\s+/).length)} từ`
@@ -453,7 +462,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                       <button
                         type="button"
                         onClick={() => setOpenDocId(open ? null : document.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
                       >
                         <Eye className="size-3.5" />
                         {open ? 'Đóng' : 'Nội dung'}
@@ -463,7 +472,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                           type="button"
                           onClick={() => void runOcr(document)}
                           disabled={ocrRunningId !== null || summarizingId !== null}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-100 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700 transition hover:bg-violet-100 disabled:opacity-60 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300 dark:hover:bg-violet-500/25"
                         >
                           {ocrRunningId === document.id ? (
                             <LoaderCircle className="size-3.5 animate-spin" />
@@ -489,7 +498,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                       <button
                         type="button"
                         onClick={() => void handleDelete(document)}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-rose-500 transition hover:bg-rose-100"
+                        className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold text-rose-500 transition hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-500/15"
                       >
                         <Trash2 className="size-3.5" /> Xóa
                       </button>
@@ -497,20 +506,20 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                   </div>
 
                   {open ? (
-                    <div className="border-t border-slate-200 bg-white p-4">
+                    <div className="border-t border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                       {document.ocrStatus === 'failed' && document.ocrError ? (
-                        <div className="mb-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700">
+                        <div className="mb-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">
                           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
                           {document.ocrError}
                         </div>
                       ) : null}
 
                       {warnings.length > 0 ? (
-                        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-                          <p className="mb-1 text-xs font-bold text-amber-800">Cảnh báo khi đọc tài liệu:</p>
+                        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 dark:border-amber-500/30 dark:bg-amber-500/15">
+                          <p className="mb-1 text-xs font-bold text-amber-800 dark:text-amber-300">Cảnh báo khi đọc tài liệu:</p>
                           <ul className="list-inside list-disc space-y-0.5">
                             {warnings.slice(0, 6).map((warning, index) => (
-                              <li key={index} className="text-xs font-medium text-amber-700">
+                              <li key={index} className="text-xs font-medium text-amber-700 dark:text-amber-200">
                                 {warning}
                               </li>
                             ))}
@@ -519,11 +528,11 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                       ) : null}
 
                       {document.summary ? (
-                        <div className="mb-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3">
-                          <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-700">
+                        <div className="mb-3 rounded-xl border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-500/30 dark:bg-violet-500/10">
+                          <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
                             <Sparkles className="size-3" /> Tóm tắt AI
                           </p>
-                          <p className="whitespace-pre-wrap text-xs font-medium leading-relaxed text-slate-700">
+                          <p className="whitespace-pre-wrap text-xs font-medium leading-relaxed text-slate-700 dark:text-slate-200">
                             {document.summary}
                           </p>
                         </div>
@@ -542,9 +551,9 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                                   'rounded-lg px-2.5 py-1 text-xs font-bold transition',
                                   activePage === pageNumber
                                     ? 'bg-violet-600 text-white shadow-sm'
-                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                  pageData?.status === 'failed' && activePage !== pageNumber ? 'text-rose-600' : '',
-                                  pageData?.status === 'low' && activePage !== pageNumber ? 'text-amber-600' : '',
+                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                                  pageData?.status === 'failed' && activePage !== pageNumber ? 'text-rose-600 dark:text-rose-400' : '',
+                                  pageData?.status === 'low' && activePage !== pageNumber ? 'text-amber-600 dark:text-amber-400' : '',
                                 )}
                                 title={pageData?.status === 'failed' ? 'Trang không đọc được' : pageData?.status === 'low' ? 'Trang ít chữ' : `Trang ${pageNumber}`}
                               >
@@ -556,13 +565,13 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                       ) : null}
 
                       {document.content.trim() ? (
-                        <div className="max-h-72 overflow-y-auto rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100">
+                        <div className="max-h-72 overflow-y-auto rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100 dark:bg-slate-800 dark:ring-slate-700">
                           {activePageData ? (
-                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                               {activePageData.text || '(Trang này không có nội dung chữ — có thể là hình ảnh.)'}
                             </p>
                           ) : (
-                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                               {document.content}
                             </p>
                           )}
@@ -573,11 +582,11 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                           <img
                             src={document.imageData}
                             alt={document.title}
-                            className="max-h-72 rounded-xl object-contain ring-1 ring-slate-200"
+                            className="max-h-72 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-slate-700"
                           />
                         </button>
                       ) : (
-                        <p className="text-xs font-medium text-slate-500">
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                           Tệp này không trích xuất được chữ.
                           {canOcr && aiConfigured !== false
                             ? ' Hãy dùng nút "Nhận diện chữ bằng AI" để đọc nội dung.'
@@ -594,15 +603,15 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
       </section>
 
       {/* Trợ lý AI hỏi đáp */}
-      <section className="rounded-2xl border border-violet-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <section className="rounded-2xl border border-violet-200/70 bg-white p-5 shadow-sm sm:p-7 dark:border-violet-500/30 dark:bg-slate-900">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white">
             <Bot className="size-4.5" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Hỏi đáp với AI về tài liệu</h2>
-            <p className="text-xs font-medium text-slate-500">
-              Ví dụ: “Đề tài liệu này gồm những phần nào?” · “Ra 5 câu hỏi ôn tập từ tài liệu số 2”
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Hỏi đáp với AI về tài liệu</h2>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Ví dụ: “Tài liệu này gồm những phần nào?” · “Ra 5 câu hỏi ôn tập từ tài liệu số 2”
             </p>
           </div>
         </div>
@@ -626,8 +635,8 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                   className={cn(
                     'max-w-[240px] truncate rounded-full border px-3 py-1 text-xs font-bold transition',
                     active
-                      ? 'border-violet-300 bg-violet-50 text-violet-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-600',
+                      ? 'border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-200',
                   )}
                   title={document.title}
                 >
@@ -641,10 +650,10 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
 
         <div
           ref={chatScrollRef}
-          className="max-h-80 min-h-40 space-y-3 overflow-y-auto rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100"
+          className="max-h-80 min-h-40 space-y-3 overflow-y-auto rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100 dark:bg-slate-800/70 dark:ring-slate-700"
         >
           {chatMessages.length === 0 ? (
-            <p className="py-6 text-center text-xs font-medium text-slate-500">
+            <p className="py-6 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
               Đặt câu hỏi về tài liệu — AI sẽ trả lời dựa trên nội dung bạn đã chọn.
             </p>
           ) : null}
@@ -658,7 +667,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
                   'max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed',
                   message.role === 'user'
                     ? 'rounded-br-md bg-emerald-600 font-semibold text-white'
-                    : 'rounded-bl-md bg-white font-medium text-slate-700 ring-1 ring-slate-200',
+                    : 'rounded-bl-md bg-white font-medium text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700',
                 )}
               >
                 {message.content}
@@ -666,7 +675,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
             </div>
           ))}
           {chatSending ? (
-            <div className="flex items-center gap-2 text-xs font-bold text-violet-600">
+            <div className="flex items-center gap-2 text-xs font-bold text-violet-600 dark:text-violet-400">
               <LoaderCircle className="size-4 animate-spin" /> AI đang đọc tài liệu và soạn câu trả lời...
             </div>
           ) : null}
@@ -684,7 +693,7 @@ export function DocumentsTab({ documents, onDocumentsChange }: DocumentsTabProps
             }}
             rows={2}
             placeholder="Nhập câu hỏi... (Enter để gửi)"
-            className="flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-500/20"
+            className="flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
           />
           <button
             type="button"

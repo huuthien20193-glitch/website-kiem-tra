@@ -195,13 +195,13 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
 
   if (notConfigured) {
     return (
-      <div className="space-y-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-5 shadow-sm">
+      <div className="space-y-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-5 shadow-sm dark:border-amber-500/30 dark:from-amber-500/10 dark:to-orange-500/10">
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
             <Sparkles className="size-5" />
           </span>
-          <div className="text-xs font-semibold text-amber-800">
-            <p className="text-sm font-bold text-amber-900">AI soạn đề</p>
+          <div className="text-xs font-semibold text-amber-800 dark:text-amber-200">
+            <p className="text-sm font-bold text-amber-900 dark:text-amber-200">AI soạn đề</p>
             <p className="mt-1">
               {keyValid === false
                 ? 'API key Gemini trên máy chủ không hợp lệ. Dán key của bạn vào ô dưới đây để dùng ngay.'
@@ -218,7 +218,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-violet-200/70 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-violet-200/70 bg-white shadow-sm dark:border-violet-500/30 dark:bg-slate-900">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -241,22 +241,22 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
       {open ? (
         <div className="space-y-5 p-5 sm:p-7">
           {aiConfigured === null ? (
-            <p className="flex items-center gap-2 text-xs font-bold text-slate-500">
+            <p className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
               <LoaderCircle className="size-4 animate-spin" /> Đang kiểm tra kết nối AI...
             </p>
           ) : null}
 
           {documents.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 px-4 py-5 text-center">
-              <p className="text-xs font-bold text-slate-700">Chưa có tài liệu nào</p>
-              <p className="mt-1 text-xs font-medium text-slate-500">
+            <div className="rounded-2xl border border-dashed border-violet-300 bg-violet-50/50 px-4 py-5 text-center dark:border-violet-500/40 dark:bg-violet-500/10">
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Chưa có tài liệu nào</p>
+              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                 Hãy vào tab <strong>“Tài liệu học tập”</strong> tải lên bài giảng / SGK / đề cũ trước, sau đó quay lại đây.
               </p>
             </div>
           ) : (
             <>
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   1. Chọn tài liệu làm nguồn soạn đề
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -270,21 +270,21 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                         className={cn(
                           'flex items-start gap-2.5 rounded-2xl border p-3 text-left transition',
                           active
-                            ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-500/15'
-                            : 'border-slate-200 bg-slate-50 hover:border-violet-200',
+                            ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-500/15 dark:border-violet-500/60 dark:bg-violet-500/15'
+                            : 'border-slate-200 bg-slate-50 hover:border-violet-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-violet-500/40',
                         )}
                       >
                         <span
                           className={cn(
                             'mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-md border transition',
-                            active ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-white',
+                            active ? 'border-violet-600 bg-violet-600 text-white' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900',
                           )}
                         >
                           {active ? <span className="text-xs font-bold leading-none">✓</span> : null}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-xs font-bold text-slate-800">{document.title}</span>
-                          <span className="block truncate text-xs font-medium text-slate-500">
+                          <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">{document.title}</span>
+                          <span className="block truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                             {document.content.trim()
                               ? `${document.content.trim().split(/\s+/).length} từ${document.pageCount ? ` · ${document.pageCount} trang` : ''} · ${document.fileName}`
                               : `${document.fileName} · AI đọc trực tiếp nội dung ${document.fileType === 'image' ? 'ảnh' : 'PDF scan'}`}
@@ -297,16 +297,16 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   2. Cấu hình đề
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-500">Môn học</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">Môn học</label>
                     <select
                       value={subject}
                       onChange={(event) => setSubject(event.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-emerald-700 outline-none focus:border-violet-400 focus:bg-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-emerald-700 outline-none focus:border-violet-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:focus:bg-slate-800"
                     >
                       {SUBJECTS.map((item) => (
                         <option key={item} value={item}>
@@ -316,24 +316,24 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-500">Khối lớp</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">Khối lớp</label>
                     <input
                       type="number"
                       min={6}
                       max={12}
                       value={grade}
                       onChange={(event) => setGrade(Number(event.target.value))}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-emerald-700 outline-none focus:border-violet-400 focus:bg-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-emerald-700 outline-none focus:border-violet-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:focus:bg-slate-800"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-bold text-slate-500">Chủ đề / chương (tùy chọn)</label>
+                    <label className="mb-1 block text-xs font-bold text-slate-500 dark:text-slate-400">Chủ đề / chương (tùy chọn)</label>
                     <input
                       type="text"
                       value={topic}
                       onChange={(event) => setTopic(event.target.value)}
                       placeholder="Ví dụ: Chương 3 — Phương trình bậc hai (để trống = toàn bộ tài liệu)"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-violet-400 focus:bg-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-violet-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
                     />
                   </div>
                 </div>
@@ -341,16 +341,16 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                 {/* 7 dạng câu hỏi */}
                 <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {[
-                    { label: 'TN', value: mcqCount, set: setMcqCount, max: 40, color: 'text-slate-700 focus:border-violet-400' },
-                    { label: 'TN nhiều ĐA', value: multiMcqCount, set: setMultiMcqCount, max: 15, color: 'text-indigo-700 focus:border-indigo-400' },
-                    { label: 'Đúng/Sai', value: trueFalseCount, set: setTrueFalseCount, max: 10, color: 'text-rose-700 focus:border-rose-400' },
-                    { label: 'Điền khuyết', value: fillBlankCount, set: setFillBlankCount, max: 15, color: 'text-cyan-700 focus:border-cyan-400' },
-                    { label: 'TLN', value: shortCount, set: setShortCount, max: 15, color: 'text-sky-700 focus:border-sky-400' },
-                    { label: 'Tính toán', value: calculationCount, set: setCalculationCount, max: 15, color: 'text-teal-700 focus:border-teal-400' },
-                    { label: 'TL', value: essayCount, set: setEssayCount, max: 8, color: 'text-amber-700 focus:border-amber-400' },
+                    { label: 'TN', value: mcqCount, set: setMcqCount, max: 40, color: 'text-slate-700 dark:text-slate-200 focus:border-violet-400' },
+                    { label: 'TN nhiều ĐA', value: multiMcqCount, set: setMultiMcqCount, max: 15, color: 'text-indigo-700 dark:text-indigo-300 focus:border-indigo-400' },
+                    { label: 'Đúng/Sai', value: trueFalseCount, set: setTrueFalseCount, max: 10, color: 'text-rose-700 dark:text-rose-300 focus:border-rose-400' },
+                    { label: 'Điền khuyết', value: fillBlankCount, set: setFillBlankCount, max: 15, color: 'text-cyan-700 dark:text-cyan-300 focus:border-cyan-400' },
+                    { label: 'TLN', value: shortCount, set: setShortCount, max: 15, color: 'text-sky-700 dark:text-sky-300 focus:border-sky-400' },
+                    { label: 'Tính toán', value: calculationCount, set: setCalculationCount, max: 15, color: 'text-teal-700 dark:text-teal-300 focus:border-teal-400' },
+                    { label: 'TL', value: essayCount, set: setEssayCount, max: 8, color: 'text-amber-700 dark:text-amber-300 focus:border-amber-400' },
                   ].map((field) => (
                     <div key={field.label}>
-                      <label className="mb-1 block text-center text-xs font-bold text-slate-500">{field.label}</label>
+                      <label className="mb-1 block text-center text-xs font-bold text-slate-500 dark:text-slate-400">{field.label}</label>
                       <input
                         type="number"
                         min={0}
@@ -358,22 +358,22 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                         value={field.value}
                         onChange={(event) => field.set(Math.max(0, Math.min(field.max, Number(event.target.value) || 0)))}
                         className={cn(
-                          'w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-center text-xs font-bold outline-none focus:bg-white',
+                          'w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-center text-xs font-bold outline-none focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800',
                           field.color,
                         )}
                       />
                     </div>
                   ))}
                 </div>
-                <p className="mt-1.5 text-xs font-medium text-slate-500">
+                <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   Tổng: <strong>{totalQuestions}</strong> câu · Điền 0 cho dạng không muốn dùng.
                 </p>
               </div>
 
               {/* Mức độ */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-slate-700">Mức độ câu hỏi</p>
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Mức độ câu hỏi</p>
                   <button
                     type="button"
                     role="switch"
@@ -382,14 +382,14 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                     className={cn(
                       'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition',
                       useLevelRatios
-                        ? 'border-violet-300 bg-violet-50 text-violet-700'
-                        : 'border-slate-200 bg-white text-slate-500',
+                        ? 'border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-300'
+                        : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
                     )}
                   >
                     <span
                       className={cn(
                         'relative h-4 w-7 rounded-full transition',
-                        useLevelRatios ? 'bg-violet-500' : 'bg-slate-300',
+                        useLevelRatios ? 'bg-violet-500' : 'bg-slate-300 dark:bg-slate-600',
                       )}
                     >
                       <span
@@ -408,7 +408,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                     <div className="mt-3 grid grid-cols-4 gap-2">
                       {LEVEL_FIELDS.map((field) => (
                         <div key={field.key}>
-                          <label className="mb-1 block text-center text-xs font-bold text-slate-500">{field.label} (%)</label>
+                          <label className="mb-1 block text-center text-xs font-bold text-slate-500 dark:text-slate-400">{field.label} (%)</label>
                           <input
                             type="number"
                             min={0}
@@ -420,25 +420,25 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                                 [field.key]: Math.max(0, Math.min(100, Number(event.target.value) || 0)),
                               }))
                             }
-                            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-xs font-bold text-violet-700 outline-none focus:border-violet-400"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-xs font-bold text-violet-700 outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-900 dark:text-violet-300"
                           />
                         </div>
                       ))}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <p className={cn('text-xs font-bold', ratioSum === 100 ? 'text-emerald-600' : 'text-amber-600')}>
+                      <p className={cn('text-xs font-bold', ratioSum === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400')}>
                         Tổng: {ratioSum}%{ratioSum !== 100 ? ' — AI sẽ làm tròn theo tổng này' : ' — khớp 100%'}
                       </p>
                       <button
                         type="button"
                         onClick={() => setRatios({ recognize: 25, understand: 30, apply: 30, applyHigh: 15 })}
-                        className="rounded-lg bg-white px-2 py-1 text-xs font-bold text-slate-500 ring-1 ring-slate-200 hover:bg-slate-100"
+                        className="rounded-lg bg-white px-2 py-1 text-xs font-bold text-slate-500 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700"
                       >
                         Mặc định 25/30/30/15
                       </button>
                     </div>
                     {totalQuestions > 0 ? (
-                      <p className="mt-1 text-xs font-medium text-slate-500">
+                      <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                         ≈ {Math.round((ratios.recognize / Math.max(1, ratioSum)) * totalQuestions)} NB ·{' '}
                         {Math.round((ratios.understand / Math.max(1, ratioSum)) * totalQuestions)} TH ·{' '}
                         {Math.round((ratios.apply / Math.max(1, ratioSum)) * totalQuestions)} VD ·{' '}
@@ -451,7 +451,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                     <select
                       value={difficulty}
                       onChange={(event) => setDifficulty(event.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-violet-400"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-violet-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                     >
                       {DIFFICULTIES.map((item) => (
                         <option key={item.value} value={item.value}>
@@ -464,10 +464,10 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
               </div>
 
               {/* Chế độ chỉ dùng tài liệu */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                 <div>
-                  <p className="text-xs font-bold text-emerald-800">Chỉ dùng kiến thức trong tài liệu</p>
-                  <p className="text-xs font-medium text-emerald-700">
+                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">Chỉ dùng kiến thức trong tài liệu</p>
+                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-200/80">
                     Bật: AI không bịa kiến thức ngoài tài liệu. Tắt: AI được bổ sung kiến thức chuẩn của môn.
                   </p>
                 </div>
@@ -479,14 +479,14 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                   className={cn(
                     'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition',
                     useOnlyDocument
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 bg-white text-slate-500',
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400',
                   )}
                 >
                   <span
                     className={cn(
                       'relative h-4 w-7 rounded-full transition',
-                      useOnlyDocument ? 'bg-emerald-500' : 'bg-slate-300',
+                      useOnlyDocument ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600',
                     )}
                   >
                     <span
@@ -501,7 +501,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   3. Yêu cầu thêm (không bắt buộc)
                 </p>
                 <textarea
@@ -509,12 +509,12 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                   onChange={(event) => setNotes(event.target.value)}
                   rows={2}
                   placeholder="Ví dụ: tránh trùng các đề trong tài liệu, mỗi câu tự luận có 3 ý, chia 40% câu về chương cuối..."
-                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-500/20"
+                  className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
                 />
               </div>
 
               {error ? (
-                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">
                   <CircleAlert className="mt-0.5 size-4 shrink-0" />
                   <p className="whitespace-pre-line">{error}</p>
                 </div>
@@ -522,31 +522,31 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
 
               {/* Báo cáo kho kiến thức + tự kiểm tra sau khi AI soạn xong */}
               {issues.length > 0 || knowledge ? (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
                   {knowledge ? (
-                    <p className="text-xs font-semibold text-emerald-800">
+                    <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                       📚 Kho kiến thức: {knowledge.segmentCount} đoạn · {knowledge.documentCount} tài liệu ·{' '}
                       {knowledge.words.toLocaleString('vi-VN')} từ — mỗi câu có kèm nguồn tham chiếu.
                     </p>
                   ) : null}
                   {issues.length > 0 ? (
                     <>
-                      <p className="mt-1 flex items-center gap-2 text-xs font-bold text-amber-900">
+                      <p className="mt-1 flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-300">
                         <ScanText className="size-4" />
                         Kết quả tự kiểm tra: {summarizeIssues(issues)}
                         {reviewCount > 0 ? ` · ${reviewCount} câu được đánh dấu "cần xem xét"` : ''}
                       </p>
                       <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
                         {issues.slice(0, 12).map((issue, index) => (
-                          <li key={index} className="text-xs font-medium text-amber-800">
-                            <span className={issue.severity === 'error' ? 'font-bold text-rose-600' : 'font-bold text-amber-600'}>
+                          <li key={index} className="text-xs font-medium text-amber-800 dark:text-amber-200">
+                            <span className={issue.severity === 'error' ? 'font-bold text-rose-600 dark:text-rose-400' : 'font-bold text-amber-600 dark:text-amber-400'}>
                               [{issue.severity === 'error' ? 'LỖI' : 'CẢNH BÁO'}]
                             </span>{' '}
                             {issue.questionLabel}: {issue.message}
                           </li>
                         ))}
                         {issues.length > 12 ? (
-                          <li className="text-xs font-bold text-amber-700">... và {issues.length - 12} vấn đề khác</li>
+                          <li className="text-xs font-bold text-amber-700 dark:text-amber-300">... và {issues.length - 12} vấn đề khác</li>
                         ) : null}
                       </ul>
                     </>
@@ -558,7 +558,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                 type="button"
                 onClick={() => void generate()}
                 disabled={generating}
-                className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-950/20 transition hover:opacity-95 disabled:opacity-60"
+                className="btn-sheen flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-950/20 transition hover:opacity-95 disabled:opacity-60"
               >
                 {generating ? (
                   <>
@@ -572,7 +572,7 @@ export function AiExamPanel({ documents, defaults, onApply }: AiExamPanelProps) 
                   </>
                 )}
               </button>
-              <p className="text-center text-xs font-medium text-slate-500">
+              <p className="text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                 Đề do AI soạn sẽ điền vào form bên dưới — bạn nên kiểm tra và chỉnh sửa trước khi công bố cho học sinh.
               </p>
             </>

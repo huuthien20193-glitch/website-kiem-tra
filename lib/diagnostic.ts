@@ -132,11 +132,10 @@ export function buildDiagnosticInput(
       studentAnswer: studentAnswer === undefined ? 'Bỏ trống' : ['A', 'B', 'C', 'D'][studentAnswer] ?? '?',
       correctAnswer: ['A', 'B', 'C', 'D'][correctIndex] ?? '?',
       correct,
-      points: exam?.mcqPointPerQ ?? 0,
+      points: correct ? (exam?.mcqPointPerQ ?? 0) : 0,
       maxPoints: exam?.mcqPointPerQ ?? 0,
-      timeSeconds: exam?.durationMinutes
-        ? toSeconds(submission.questionTimings?.[`mcq:${index}`])
-        : undefined,
+      timeSeconds: toSeconds(submission.questionTimings?.[`mcq:${index}`]) || undefined,
+      teacherExplanation: submission.mcqExplanations?.[index]?.text?.trim() || undefined,
     });
   }
 
@@ -149,9 +148,9 @@ export function buildDiagnosticInput(
       studentAnswer: detail.studentAnswer || 'Bỏ trống',
       correctAnswer: detail.correctAnswer,
       correct: detail.correct,
-      points: detail.maxPoints,
+      points: detail.score,
       maxPoints: detail.maxPoints,
-      timeSeconds: undefined,
+      timeSeconds: toSeconds(submission.questionTimings?.[`extra:${String(detail.questionId)}`]) || undefined,
     });
   }
 
@@ -164,9 +163,10 @@ export function buildDiagnosticInput(
       studentAnswer: detail.studentAnswer || 'Bỏ trống',
       correctAnswer: detail.correctAnswer,
       correct: detail.correct,
-      points: detail.maxPoints,
+      points: detail.score,
       maxPoints: detail.maxPoints,
-      timeSeconds: undefined,
+      timeSeconds: toSeconds(submission.questionTimings?.[`short:${String(detail.questionId)}`]) || undefined,
+      teacherExplanation: detail.explanation?.text?.trim() || undefined,
     });
   }
 
@@ -236,7 +236,7 @@ function buildMistakePatterns(input: DiagnosticInput) {
       type: 'time-pressure',
       label: 'Bỏ trống / hết thời gian',
       count: unanswered.length,
-      share: 100,
+      share: Math.round((unanswered.length / Math.max(1, wrong.length)) * 100),
       description: 'Có câu chưa có câu trả lời — thường đi kèm áp lực thời gian hoặc quên lưu đáp án.',
       questionLabels: unanswered.map((answer) => answer.questionLabel),
     });
@@ -289,7 +289,7 @@ function buildMistakePatterns(input: DiagnosticInput) {
       topic: stat.topic,
       reason: stat.total > 0 && stat.accuracy < 70 ? `Độ chính xác ${stat.accuracy}% sau ${stat.total} câu.` : 'Cần ôn lại nền tảng.',
       action: `Làm bài luyện tập bù cho chủ đề "${stat.topic}".`,
-      expectedGain: `Có thể cải thiện khoảng ${Math.max(5, 100 - stat.accuracy)} điểm trong tuần này.`,
+      expectedGain: `Có thể tăng thêm khoảng ${Math.max(5, 100 - stat.accuracy)}% độ chính xác ở chủ đề này.`,
     }));
 
   return { patterns, priorities, topic };
@@ -310,8 +310,8 @@ export function analyzeDiagnostically(input: DiagnosticInput): DiagnosticReport 
   const skillBreakdown = buildSkillBreakdown(input);
   const { patterns, priorities, topic } = buildMistakePatterns(input);
 
-  const answeredWrong = input.answers.filter((answer) => !answer.correct && answer.studentAnswer !== 'Bỏ trống' && answer.studentAnswer !== 'Bôi trống');
-  const explanations: QuestionExplanation[] = answeredWrong.slice(0, 12).map((answer) => ({
+  const wrongAnswers = input.answers.filter((answer) => !answer.correct);
+  const explanations: QuestionExplanation[] = wrongAnswers.slice(0, 12).map((answer) => ({
     questionLabel: answer.questionLabel,
     topic: answer.topic,
     level: answer.level,
@@ -319,9 +319,11 @@ export function analyzeDiagnostically(input: DiagnosticInput): DiagnosticReport 
     correctAnswer: answer.correctAnswer,
     isCorrect: false,
     whyWrong: answer.studentAnswer === 'Bỏ trống'
-      ? 'Học sinh chưa có câu trả lời cho câu này.'
-      : `Học sinh chọn "${answer.studentAnswer}" — đáp án đúng là "${answer.correctAnswer}".`,
-    correctSteps: ['Xem lại nội dung câu và bước giải của đáp án đúng.'],
+      ? 'Bạn chưa chọn/nhập câu trả lời cho câu này.'
+      : `Bạn chọn "${answer.studentAnswer}" — đáp án đúng là "${answer.correctAnswer}".`,
+    correctSteps: answer.teacherExplanation
+      ? [answer.teacherExplanation]
+      : ['Xem lại nội dung câu hỏi và đối chiếu bước giải của đáp án đúng.'],
     trap: '—',
     memoryTip: '—',
   }));
@@ -349,7 +351,7 @@ export function analyzeDiagnostically(input: DiagnosticInput): DiagnosticReport 
       strengths,
       weaknesses,
       scoreComment: percent >= 80 ? 'Kết quả tốt — giữ vững các kiến thức đã nắm.' : percent >= 60 ? 'Kết quả khá — cần cải thiện một số chủ đề.' : 'Kết quả cần cải thiện rõ rệt.',
-      confidence: input.timeSpentSeconds ? 'trung bình' : 'cao',
+      confidence: input.answers.length >= 5 && (input.timeSpentSeconds ?? 0) > 0 ? 'cao' : input.answers.length >= 3 ? 'trung bình' : 'thấp',
     },
     skillBreakdown,
     mistakePatterns: patterns,

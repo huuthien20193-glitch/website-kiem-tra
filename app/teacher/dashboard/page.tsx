@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import type { Exam, ExamAnswerKey, Grade, Submission, TeacherDocument, TeacherTab } from '@/lib/types'
 import { DEFAULT_TEACHER_NAME } from '@/lib/types'
-import { clearSession, getSession, loadDocuments, loadExams, loadSubmissions, saveExams, saveSubmissions } from '@/lib/storage'
+import { clearSession, getSession, loadDocuments, loadExams, loadSubmissions, saveDocuments, saveExams, saveSubmissions } from '@/lib/storage'
 import { cn, formatNumber, isPending } from '@/lib/utils'
 import { downloadCsv } from '@/lib/export'
 import { BrandLogo } from '@/components/ui/Brand'
@@ -181,7 +181,7 @@ export default function TeacherDashboard() {
   useEffect(() => {
     const handleFocus = () => {
       void fetchExams(true)
-      void fetchSubmissions()
+      void fetchSubmissions(true)
       void fetchDocuments()
     }
     const handleVisibility = () => {
@@ -248,7 +248,9 @@ export default function TeacherDashboard() {
 
   const handleUpdateExamGrade = async (exam: Exam, grade: Grade) => {
     const updated: Exam = { ...exam, grade }
-    setExams((current) => current.map((item) => (item.id === exam.id ? updated : item)))
+    const next = exams.map((item) => (item.id === exam.id ? updated : item))
+    setExams(next)
+    saveExams(next)
 
     const result = await saveExamToCloud(updated)
     if (!result.ok) {
@@ -293,9 +295,18 @@ export default function TeacherDashboard() {
   // Copy sâu (deep copy) các mảng lồng nhau — nếu chỉ copy tham chiếu thì sửa
   // câu hỏi của bản sao sẽ làm thay đổi cả đề gốc.
   const handleDuplicateExam = async (exam: Exam) => {
+    const nextId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+            const random = (Math.random() * 16) | 0
+            const value = char === 'x' ? random : (random & 0x3) | 0x8
+            return value.toString(16)
+          })
+
     const copy: Exam = {
       ...exam,
-      id: `exam-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: nextId,
       title: `${exam.title} (bản sao)`,
       createdAt: new Date().toISOString(),
       mcqImages: [...exam.mcqImages],
@@ -306,7 +317,21 @@ export default function TeacherDashboard() {
         ...explanation,
         images: [...explanation.images],
       })),
-      shortAnswerQuestions: exam.shortAnswerQuestions.map((question) => ({ ...question })),
+      extraQuestions: exam.extraQuestions?.map((question) => ({
+        ...question,
+        options: question.options ? [...question.options] : undefined,
+        correctIndexes: question.correctIndexes ? [...question.correctIndexes] : undefined,
+        statements: question.statements?.map((statement) => ({ ...statement })),
+        explanation: question.explanation
+          ? { ...question.explanation, images: [...question.explanation.images] }
+          : undefined,
+      })),
+      shortAnswerQuestions: exam.shortAnswerQuestions.map((question) => ({
+        ...question,
+        explanation: question.explanation
+          ? { ...question.explanation, images: [...question.explanation.images] }
+          : undefined,
+      })),
       essayQuestions: exam.essayQuestions.map((question) => ({
         ...question,
         subParts: question.subParts.map((part) => ({ ...part })),
@@ -341,15 +366,18 @@ export default function TeacherDashboard() {
     if (!confirmed) return
 
     const supabase = createClient()
-    if (!supabase) return
-
-    const { error } = await supabase.from('submissions').delete().eq('id', id)
-    if (error) {
-      toast.error('Lỗi', 'Không thể xóa bài nộp.')
-      return
+    if (supabase) {
+      const { error } = await supabase.from('submissions').delete().eq('id', id)
+      if (error) {
+        toast.error('Lỗi', 'Không thể xóa bài nộp.')
+        return
+      }
     }
 
-    setSubmissions(submissions.filter((item) => item.id !== id))
+    const next = submissions.filter((item) => item.id !== id)
+    setSubmissions(next)
+    saveSubmissions(next)
+    knownSubmissionIds.current = new Set(next.map((item) => item.id))
     toast.success('Đã xóa bài nộp')
   }
 
@@ -368,19 +396,21 @@ export default function TeacherDashboard() {
     if (!confirmed) return
 
     const supabase = createClient()
-    if (!supabase) return
+    if (supabase) {
+      const { error } = await supabase
+        .from('submissions')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000')
 
-    const { error } = await supabase
-      .from('submissions')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000')
-
-    if (error) {
-      toast.error('Lỗi', 'Không thể xóa toàn bộ bài nộp.')
-      return
+      if (error) {
+        toast.error('Lỗi', 'Không thể xóa toàn bộ bài nộp.')
+        return
+      }
     }
 
     setSubmissions([])
+    saveSubmissions([])
+    knownSubmissionIds.current = new Set()
     setGradingSubmission(null)
     toast.success('Đã xóa toàn bộ kết quả', 'Bộ nhớ đã được giải phóng.')
   }
@@ -436,11 +466,11 @@ export default function TeacherDashboard() {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col justify-between bg-slate-950 p-5 transition-transform duration-300 ease-out lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col bg-slate-950 p-4 transition-transform duration-300 ease-out lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="min-h-0 overflow-y-auto">
+        <div className="shrink-0">
           <div className="flex items-start justify-between">
             <BrandLogo light subtitle="Không gian giáo viên" />
             <button
@@ -453,87 +483,89 @@ export default function TeacherDashboard() {
             </button>
           </div>
 
-          <div className="mt-7 flex items-center gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white">
+          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/5 p-2.5 ring-1 ring-white/10">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white">
               GV
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{teacherName}</p>
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Giáo viên</p>
             </div>
-            <Sparkles className="ml-auto size-4 text-emerald-400" />
+            <Sparkles className="ml-auto size-4 shrink-0 text-emerald-400" />
           </div>
+        </div>
 
-          <nav className="mt-6 space-y-1.5">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon
-              const active = activeTab === item.key
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => navigate(item.key)}
+        <nav className="mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            const active = activeTab === item.key
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => navigate(item.key)}
+                className={cn(
+                  'group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition',
+                  active
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white',
+                )}
+              >
+                <span
                   className={cn(
-                    'group flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition',
-                    active
-                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-white',
+                    'flex size-8 shrink-0 items-center justify-center rounded-xl transition',
+                    active ? 'bg-white/15 text-white' : 'bg-white/5 text-slate-400 group-hover:text-emerald-400',
                   )}
                 >
-                  <span
-                    className={cn(
-                      'flex size-9 shrink-0 items-center justify-center rounded-xl transition',
-                      active ? 'bg-white/15 text-white' : 'bg-white/5 text-slate-400 group-hover:text-emerald-400',
-                    )}
-                  >
-                    <Icon className="size-[18px]" />
+                  <Icon className="size-[17px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{item.label}</span>
+                  <span className={cn('block text-xs font-medium', active ? 'text-emerald-100' : 'text-slate-500')}>
+                    {item.hint}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold">{item.label}</span>
-                    <span className={cn('block text-xs font-medium', active ? 'text-emerald-100' : 'text-slate-500')}>
-                      {item.hint}
-                    </span>
+                </span>
+                {item.key === 'submissions' && pendingCount > 0 ? (
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-amber-950">
+                    {pendingCount > 9 ? '9+' : pendingCount}
                   </span>
-                  {item.key === 'submissions' && pendingCount > 0 ? (
-                    <span className="flex size-5 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-amber-950">
-                      {pendingCount > 9 ? '9+' : pendingCount}
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
-          </nav>
+                ) : null}
+              </button>
+            )
+          })}
+        </nav>
 
-          <div className="mt-4 space-y-2 border-t border-white/10 pt-4">
-            <div className="mb-2 flex items-center justify-between rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Giao diện</span>
-              <ThemeToggle />
-            </div>
+        <div className="mt-3 shrink-0 space-y-1.5 border-t border-white/10 pt-3">
+          <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Giao diện</span>
+            <ThemeToggle />
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={() => router.push('/teacher/classes')}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-400 transition hover:bg-white/5 hover:text-white"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white/5 px-2.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
-              <Users className="size-4" />
+              <Users className="size-3.5 shrink-0" />
               Lớp học
             </button>
             <button
               type="button"
               onClick={() => router.push('/student/dashboard')}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-400 transition hover:bg-white/5 hover:text-white"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white/5 px-2.5 py-2 text-xs font-bold text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
-              <GraduationCap className="size-4" />
-              Cổng học sinh
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-2.5 rounded-xl bg-rose-500/10 px-3 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
-            >
-              <LogOut className="size-4" />
-              Đăng xuất
+              <GraduationCap className="size-3.5 shrink-0" />
+              Học sinh
             </button>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+          >
+            <LogOut className="size-4" />
+            Đăng xuất
+          </button>
         </div>
       </aside>
 
@@ -543,26 +575,29 @@ export default function TeacherDashboard() {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Mở menu"
             >
               <Menu className="size-5" />
             </button>
             <BrandLogo compact />
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('submissions')}
-            className="relative rounded-xl border border-slate-200 p-2 text-slate-600"
-            aria-label="Kết quả thi"
-          >
-            <Users className="size-5" />
-            {pendingCount > 0 ? (
-              <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-amber-950">
-                {pendingCount}
-              </span>
-            ) : null}
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => navigate('submissions')}
+              className="relative rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              aria-label="Kết quả thi"
+            >
+              <Users className="size-5" />
+              {pendingCount > 0 ? (
+                <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-amber-950">
+                  {pendingCount}
+                </span>
+              ) : null}
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 pb-14 sm:p-6 lg:p-8">
@@ -577,7 +612,13 @@ export default function TeacherDashboard() {
           ) : null}
 
           {activeTab === 'documents' ? (
-            <DocumentsTab documents={documents} onDocumentsChange={setDocuments} />
+            <DocumentsTab
+              documents={documents}
+              onDocumentsChange={(next) => {
+                setDocuments(next)
+                saveDocuments(next)
+              }}
+            />
           ) : null}
 
           {activeTab === 'exams' ? (

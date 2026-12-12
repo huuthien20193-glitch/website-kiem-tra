@@ -102,13 +102,13 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
         </>
       }
     >
-      <div className="space-y-4">
-        <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Đề kiểm tra</p>
-          <p className="mt-0.5 text-sm font-bold text-slate-900">{exam.title}</p>
+      <div className="space-y-4 p-5 sm:p-6">
+        <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70 dark:bg-slate-800 dark:ring-slate-700">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Đề kiểm tra</p>
+          <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">{exam.title}</p>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3 transition hover:bg-slate-50">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
           <input
             type="checkbox"
             checked={enabled}
@@ -116,11 +116,11 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
             className="mt-0.5 size-4 accent-emerald-600"
           />
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-              {enabled ? <Eye className="size-4 text-emerald-600" /> : <EyeOff className="size-4 text-slate-400" />}
+            <span className="flex items-center gap-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">
+              {enabled ? <Eye className="size-4 text-emerald-600 dark:text-emerald-400" /> : <EyeOff className="size-4 text-slate-400" />}
               Cho học sinh xem đáp án sau khi nộp bài
             </span>
-            <span className="mt-0.5 block text-xs font-medium text-slate-500">
+            <span className="mt-0.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
               Tắt công tắc này nếu muốn tạm ẩn đáp án mà không xóa nội dung.
             </span>
           </span>
@@ -128,7 +128,7 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="answer-key-text" className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <label htmlFor="answer-key-text" className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Nội dung đáp án / hướng dẫn giải
             </label>
             <Button variant="soft" size="sm" onClick={handleAutoFill}>
@@ -149,16 +149,16 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
             }}
             rows={12}
             placeholder={'Ví dụ:\nPHẦN TRẮC NGHIỆM\nCâu 1: B\nCâu 2: D\n\nPHẦN TỰ LUẬN\nCâu 1: ...'}
-            className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20"
+            className="mt-2 w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium leading-relaxed text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
-          <p className="mt-1.5 text-xs font-medium text-slate-500">
+          <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             Mẹo: dán ảnh trực tiếp vào ô này để thêm ảnh bài giải.
           </p>
         </div>
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Ảnh đáp án ({images.length}/{MAX_IMAGES})
             </p>
             <Button
@@ -189,7 +189,7 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
               {images.map((image, index) => (
                 <div
                   key={`${index}-${image.slice(-24)}`}
-                  className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900"
+                  className="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900 dark:border-slate-700"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -209,7 +209,7 @@ export function AnswerKeyModal({ exam, onClose, onSave }: AnswerKeyModalProps) {
               ))}
             </div>
           ) : (
-            <p className="mt-2 rounded-xl bg-slate-50 px-3 py-4 text-center text-xs font-medium text-slate-500">
+            <p className="mt-2 rounded-xl bg-slate-50 px-3 py-4 text-center text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               Chưa có ảnh đáp án. Có thể thêm ảnh chụp bài giải hoặc bảng đáp án.
             </p>
           )}

@@ -25,6 +25,7 @@ import {
   saveClassToCloud,
 } from '@/lib/supabase'
 import { BrandLogo } from '@/components/ui/Brand'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { useConfirm, useToast } from '@/components/ui/FeedbackProvider'
 import { useIsClient } from '@/lib/hooks'
 
@@ -191,10 +192,10 @@ export default function ClassesPage() {
   }
 
   const inputClass =
-    'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20'
+    'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800'
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-700">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-700 dark:bg-slate-950 dark:text-slate-200">
       {/* Lớp phủ tối khi mở menu trên điện thoại */}
       {sidebarOpen ? (
         <button
@@ -263,6 +264,10 @@ export default function ClassesPage() {
         </div>
 
         <div className="space-y-2 border-t border-white/10 pt-4">
+          <div className="mb-2 flex items-center justify-between rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+            <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Giao diện</span>
+            <ThemeToggle />
+          </div>
           <button
             type="button"
             onClick={handleLogout}
@@ -276,26 +281,29 @@ export default function ClassesPage() {
 
       <div className="flex min-h-screen flex-col lg:pl-72">
         {/* Thanh đầu trang trên điện thoại: nút mở menu + nút quay lại dashboard */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label="Mở menu"
             >
               <Menu className="size-5" />
             </button>
             <BrandLogo compact />
           </div>
-          <button
-            type="button"
-            onClick={() => router.push('/teacher/dashboard')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
-          >
-            <ArrowLeft className="size-4" />
-            Về dashboard
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => router.push('/teacher/dashboard')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ArrowLeft className="size-4" />
+              Về dashboard
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 pb-14 sm:p-6 lg:p-8">
@@ -312,15 +320,15 @@ export default function ClassesPage() {
           />
 
           {/* Ô tìm kiếm theo tên hoặc mã lớp */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
               <input
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Tìm theo tên lớp hoặc mã lớp..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800"
               />
             </div>
           </div>
@@ -361,12 +369,12 @@ export default function ClassesPage() {
               {filteredClasses.map((cls) => (
                 <article
                   key={cls.id}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5"
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
                 >
                   <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 opacity-0 transition group-hover:opacity-100" />
 
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
                       <Users className="size-5" />
                     </span>
                     <button
@@ -374,27 +382,27 @@ export default function ClassesPage() {
                       onClick={() => handleDeleteClass(cls)}
                       title="Xóa lớp"
                       aria-label={`Xóa lớp ${cls.name}`}
-                      className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
                     >
                       <Trash2 className="size-4" />
                     </button>
                   </div>
 
-                  <h2 className="mt-3 truncate text-base font-bold leading-snug text-slate-900">{cls.name}</h2>
+                  <h2 className="mt-3 truncate text-base font-bold leading-snug text-slate-900 dark:text-slate-100">{cls.name}</h2>
 
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {cls.code ? (
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-600/10">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-600/10 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30">
                         {cls.code}
                       </span>
                     ) : null}
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-slate-600">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {cls.subject}
                     </span>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                    <span className="text-xs font-semibold text-slate-500">
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {cls.studentCount} học sinh
                       {cls.createdAt ? ` · ${formatDate(cls.createdAt)}` : ''}
                     </span>
@@ -433,7 +441,7 @@ export default function ClassesPage() {
             event.preventDefault()
             void handleSaveClass()
           }}
-          className="space-y-4"
+          className="space-y-4 p-5 sm:p-6"
         >
           <div>
             <label htmlFor="class-name" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">
