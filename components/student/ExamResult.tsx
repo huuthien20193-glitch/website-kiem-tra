@@ -384,13 +384,13 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans dark:bg-slate-950 dark:text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur no-print dark:border-slate-800 dark:bg-slate-900/90">
+    <div className="cosmic-page-bg min-h-screen font-sans dark:text-slate-100">
+      <header className="sticky top-0 z-40 border-b border-indigo-200/60 bg-white/80 backdrop-blur-xl no-print dark:border-indigo-400/15 dark:bg-[#060a1f]/85">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/80 bg-white/70 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 dark:border-indigo-400/20 dark:bg-white/5 dark:text-indigo-200 dark:hover:bg-white/10"
           >
             <ArrowLeft className="size-4" />
             Về danh sách đề
@@ -399,7 +399,7 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700"
+              className="btn-sheen inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 px-3.5 py-2 text-xs font-bold text-white shadow-md shadow-indigo-600/25 transition hover:brightness-110"
             >
               <Printer className="size-4" />
               In kết quả
@@ -410,28 +410,38 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 p-4 pb-16 sm:p-6 lg:p-8">
-        <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-6 text-white shadow-xl shadow-emerald-900/20 sm:p-8">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <section className="cosmic-starfield relative overflow-hidden rounded-[2rem] border border-indigo-400/30 bg-gradient-to-br from-[#070b26] via-[#171c54] to-[#0b2a47] p-6 text-white shadow-[0_24px_70px_-20px_rgba(79,70,229,0.6)] sm:p-8">
+          <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-cyan-400/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 left-1/4 size-64 rounded-full bg-fuchsia-500/20 blur-3xl" />
+
+          <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-emerald-50 ring-1 ring-white/20">
-                <CheckCircle2 className="size-3.5" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/15 px-3 py-1 text-xs font-bold text-cyan-200">
+                <CheckCircle2 className="size-3.5 text-emerald-300" />
                 Đã nộp bài thành công
               </div>
               <h1 className="mt-3 text-xl font-bold sm:text-2xl">{submission.examTitle}</h1>
-              <p className="mt-1 text-xs font-medium text-emerald-100/90">
+              <p className="mt-1 text-xs font-medium text-indigo-100/80">
                 {submission.studentName} · {submission.studentClass} · {submission.submittedAt}
               </p>
             </div>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-md">
               <svg viewBox="0 0 128 128" className="size-24 shrink-0 -rotate-90" role="img" aria-label={`Tỷ lệ phần trăm ${scorePercent}%`}>
-                <circle cx="64" cy="64" r={scoreRingRadius} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="10" />
+                <defs>
+                  <linearGradient id="cosmicScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#22d3ee" />
+                    <stop offset="55%" stopColor="#818cf8" />
+                    <stop offset="100%" stopColor="#34d399" />
+                  </linearGradient>
+                </defs>
+                <circle cx="64" cy="64" r={scoreRingRadius} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="10" />
                 <circle
                   cx="64"
                   cy="64"
                   r={scoreRingRadius}
                   fill="none"
-                  stroke="#ffffff"
+                  stroke="url(#cosmicScoreGrad)"
                   strokeWidth="10"
                   strokeLinecap="round"
                   strokeDasharray={scoreRingCircumference}
@@ -440,19 +450,19 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
                 />
               </svg>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-100/80">
+                <p className="text-xs font-bold uppercase tracking-wider text-indigo-200/80">
                   {pending ? 'Điểm tạm tính' : 'Tổng điểm'}
                 </p>
-                <p className="text-3xl font-bold leading-none">
+                <p className="bg-gradient-to-r from-cyan-200 via-white to-emerald-200 bg-clip-text text-3xl font-bold leading-none text-transparent">
                   {formatNumber(submission.score)}
-                  <span className="ml-1 text-sm font-bold text-emerald-100/80">điểm</span>
+                  <span className="ml-1 text-sm font-bold text-indigo-200/80">điểm</span>
                 </p>
-                <p className="mt-1 text-xs font-bold text-emerald-50">{scorePercent}% thang điểm</p>
+                <p className="mt-1 text-xs font-bold text-cyan-200">{scorePercent}% thang điểm</p>
               </div>
             </div>
           </div>
 
-          <div className={cn('mt-6 grid grid-cols-2 gap-3', hasExtras ? 'sm:grid-cols-6' : 'sm:grid-cols-5')}>
+          <div className={cn('relative z-10 mt-6 grid grid-cols-2 gap-3', hasExtras ? 'sm:grid-cols-6' : 'sm:grid-cols-5')}>
             {[
               { label: 'Trắc nghiệm', value: `${formatNumber(mcqScore)}đ` },
               ...(hasExtras ? [{ label: 'Mở rộng', value: `${formatNumber(extraScore)}đ` }] : []),
@@ -461,9 +471,9 @@ export function ExamResult({ submission, onBack, onPracticeExam }: ExamResultPro
               { label: 'Câu đúng TN', value: `${submission.mcqCorrectCount}/${submission.mcqCount}` },
               { label: 'Trạng thái', value: pending ? 'Chờ chấm' : 'Hoàn tất' },
             ].map((item) => (
-              <div key={item.label} className="rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/10">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-100/70">{item.label}</p>
-                <p className="mt-0.5 text-sm font-bold">{item.value}</p>
+              <div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.08] px-3 py-2.5 backdrop-blur-md">
+                <p className="text-xs font-bold uppercase tracking-wide text-indigo-200/75">{item.label}</p>
+                <p className="mt-0.5 text-sm font-bold text-white">{item.value}</p>
               </div>
             ))}
           </div>

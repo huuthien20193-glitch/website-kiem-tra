@@ -707,8 +707,8 @@ export function ExamRoom({
   }, [exam, steps, mcqAnswers, shortAnswers, essayImages, extraAnswers]);
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans dark:bg-slate-950 dark:text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+    <div className="cosmic-page-bg min-h-screen font-sans dark:text-slate-100">
+      <header className="sticky top-0 z-40 border-b border-indigo-200/60 bg-white/80 backdrop-blur-xl dark:border-indigo-400/15 dark:bg-[#060a1f]/85">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -767,7 +767,7 @@ export function ExamRoom({
             <button
               type="button"
               onClick={handleSubmitClick}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-teal-600/20 transition hover:from-teal-700 hover:to-emerald-700 active:scale-[0.98] dark:from-teal-500 dark:to-emerald-500 dark:shadow-teal-500/20"
+              className="btn-sheen inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-cyan-500/25 transition hover:brightness-110 active:scale-[0.98]"
             >
               <Send className="size-4" />
               Kết thúc ôn tập
@@ -776,7 +776,7 @@ export function ExamRoom({
             <button
               type="button"
               onClick={handleSubmitClick}
-              className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98] dark:from-emerald-500 dark:to-teal-500 dark:shadow-emerald-500/20"
+              className="btn-sheen inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-600/30 transition hover:brightness-110 active:scale-[0.98]"
             >
               <Send className="size-4" />
               Nộp bài
@@ -784,15 +784,15 @@ export function ExamRoom({
           )}
         </div>
 
-        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
+        <div className="h-1.5 w-full bg-indigo-100/80 dark:bg-indigo-950/80">
           <div
             className={cn(
               'h-full transition-all duration-500',
               practiceMode
-                ? 'bg-gradient-to-r from-teal-500 to-emerald-500'
+                ? 'bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500'
                 : urgent
                   ? 'bg-gradient-to-r from-rose-500 to-orange-500'
-                  : 'bg-gradient-to-r from-emerald-500 to-teal-500',
+                  : 'bg-gradient-to-r from-cyan-400 via-indigo-500 to-violet-500',
             )}
             style={{
               width: `${practiceMode ? percent : progressPercent(totalSeconds - timeLeft, totalSeconds)}%`,
@@ -803,8 +803,8 @@ export function ExamRoom({
 
       <main className="mx-auto grid max-w-7xl gap-6 p-4 pb-16 sm:p-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-8">
         <div className="min-w-0 space-y-6">
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200">
-            <Sparkles className="size-4 shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/70 px-4 py-3 text-xs font-semibold text-indigo-800 backdrop-blur-md dark:border-indigo-400/25 dark:bg-indigo-500/10 dark:text-cyan-200">
+            <Sparkles className="size-4 shrink-0 text-indigo-500 dark:text-cyan-300" />
             Bài làm được tự động lưu nháp trên thiết bị này. Nếu lỡ tải lại trang, bạn có thể làm tiếp.
           </div>
 

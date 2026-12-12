@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#059669',
+  themeColor: '#4f46e5',
   // Đổi qua class `.dark` trên <html> qua localStorage — không hardcode scheme ở đây.
   colorScheme: 'light',
 };

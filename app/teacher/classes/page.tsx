@@ -26,6 +26,7 @@ import {
 } from '@/lib/supabase'
 import { BrandLogo } from '@/components/ui/Brand'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { GalaxyBackground } from '@/components/ui/GalaxyBackground'
 import { useConfirm, useToast } from '@/components/ui/FeedbackProvider'
 import { useIsClient } from '@/lib/hooks'
 
@@ -195,83 +196,85 @@ export default function ClassesPage() {
     'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-800'
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-700 dark:bg-slate-950 dark:text-slate-200">
+    <div className="cosmic-page-bg relative min-h-screen font-sans text-slate-700 dark:text-slate-200">
+      <GalaxyBackground variant="ambient" />
+
       {/* Lớp phủ tối khi mở menu trên điện thoại */}
       {sidebarOpen ? (
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-[#020412]/65 backdrop-blur-sm lg:hidden"
           aria-label="Đóng menu"
         />
       ) : null}
 
-      {/* Menu dọc: ẩn hẳn sang trái trên điện thoại, trượt vào khi bấm nút menu */}
+      {/* Menu dọc vũ trụ */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col justify-between bg-slate-950 p-5 transition-transform duration-300 ease-out lg:translate-x-0',
+          'cosmic-starfield fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col justify-between border-r border-indigo-400/20 bg-gradient-to-b from-[#05081d] via-[#070d2a] to-[#040717] p-4 shadow-[8px_0_40px_-15px_rgba(3,6,22,0.85)] transition-transform duration-300 ease-out lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         <div className="min-h-0 overflow-y-auto">
           <div className="flex items-start justify-between">
-            <BrandLogo light subtitle="Không gian giáo viên" />
+            <BrandLogo light subtitle="Trạm điều khiển giáo viên" />
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="rounded-xl p-2 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden"
+              className="rounded-xl p-2 text-indigo-300/75 transition hover:bg-white/10 hover:text-white lg:hidden"
               aria-label="Đóng menu"
             >
               <X className="size-4" />
             </button>
           </div>
 
-          <div className="mt-7 flex items-center gap-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white">
+          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-indigo-400/20 bg-white/[0.06] p-2.5 backdrop-blur-md">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-violet-600 text-xs font-bold text-white shadow-md shadow-indigo-500/40">
               GV
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{teacherName}</p>
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Giáo viên</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Giáo viên</p>
             </div>
-            <Sparkles className="ml-auto size-4 text-emerald-400" />
+            <Sparkles className="ml-auto size-4 text-cyan-300" />
           </div>
 
-          <nav className="mt-6 space-y-1.5">
+          <nav className="mt-5 space-y-1.5">
             <button
               type="button"
               onClick={() => router.push('/teacher/dashboard')}
-              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-slate-400 transition hover:bg-white/5 hover:text-white"
+              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-indigo-200/70 transition hover:bg-white/[0.07] hover:text-white"
             >
               <LayoutDashboard className="size-[18px]" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">Tổng quan</span>
-                <span className="block text-xs font-medium text-slate-500">Bảng điều khiển</span>
+                <span className="block text-xs font-medium text-indigo-300/50">Bảng điều khiển</span>
               </span>
             </button>
             <button
               type="button"
-              className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-3 text-left text-white shadow-lg shadow-emerald-950/40"
+              className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 px-3.5 py-3 text-left text-white shadow-[0_8px_24px_-6px_rgba(99,102,241,0.7)] ring-1 ring-white/20"
               aria-current="page"
             >
               <Users className="size-[18px]" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">Lớp học</span>
-                <span className="block text-xs font-medium text-emerald-100">Danh sách lớp</span>
+                <span className="block text-xs font-medium text-cyan-100/90">Danh sách lớp</span>
               </span>
             </button>
           </nav>
         </div>
 
-        <div className="space-y-2 border-t border-white/10 pt-4">
-          <div className="mb-2 flex items-center justify-between rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
-            <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Giao diện</span>
-            <ThemeToggle />
+        <div className="space-y-2 border-t border-indigo-400/15 pt-4">
+          <div className="mb-2 flex items-center justify-between rounded-xl border border-indigo-400/15 bg-white/[0.05] px-3 py-2">
+            <span className="text-xs font-bold uppercase tracking-wide text-indigo-200/75">Giao diện</span>
+            <ThemeToggle variant="cosmic" />
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-xl bg-rose-500/10 px-3 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-rose-500/15 px-3 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25"
           >
             <LogOut className="size-4" />
             Đăng xuất
@@ -279,9 +282,9 @@ export default function ClassesPage() {
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-72">
+      <div className="relative z-10 flex min-h-screen flex-col lg:pl-72">
         {/* Thanh đầu trang trên điện thoại: nút mở menu + nút quay lại dashboard */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-indigo-200/60 bg-white/80 px-4 py-3 backdrop-blur-xl dark:border-indigo-400/15 dark:bg-[#060a1f]/85 lg:hidden">
           <div className="flex items-center gap-2">
             <button
               type="button"

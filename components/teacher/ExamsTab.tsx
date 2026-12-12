@@ -683,14 +683,14 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
         <button
           type="button"
           onClick={onCreate}
-          className="btn-sheen inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:from-emerald-700 hover:to-teal-700 active:scale-[0.98]"
+          className="btn-sheen inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/30 transition hover:brightness-110 active:scale-[0.98]"
         >
           <Plus className="size-4" />
           Thêm đề mới
         </button>
       </header>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800 dark:bg-slate-900">
+      <div className="cosmic-glass flex flex-col gap-3 rounded-2xl border border-indigo-200/70 p-3 sm:flex-row sm:flex-wrap sm:items-center dark:border-indigo-400/20">
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
           <input
@@ -756,8 +756,8 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
               className={cn(
                 'inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition',
                 active
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-800 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300',
+                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-md shadow-indigo-500/25'
+                  : 'bg-white/80 text-slate-600 ring-1 ring-indigo-200/80 backdrop-blur-md hover:bg-indigo-50 hover:text-indigo-700 dark:bg-[#0b1028]/75 dark:text-indigo-200/80 dark:ring-indigo-400/20 dark:hover:bg-indigo-500/20 dark:hover:text-white',
               )}
             >
               {tab.label}
@@ -816,9 +816,9 @@ export function ExamsTab({ exams, onCreate, onDelete, onDuplicate, onUpdateGrade
           {filtered.map((exam) => (
             <article
               key={exam.id}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg hover:shadow-emerald-900/5 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
+              className="cosmic-glass card-hover group relative overflow-hidden rounded-2xl border border-indigo-200/70 p-5 dark:border-indigo-400/20"
             >
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 opacity-0 transition group-hover:opacity-100" />
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-fuchsia-500 opacity-70 transition group-hover:opacity-100" />
 
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
