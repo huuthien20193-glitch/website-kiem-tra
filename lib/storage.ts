@@ -22,6 +22,7 @@ import type {
 import { GRADES, OPTION_LABELS, SHORT_KIND_LABELS } from './types';
 import { answerMatches, round1 } from './utils';
 import { parseDocumentContent } from './documents';
+import { createUuid } from './ids';
 
 export const STORAGE_KEYS = {
   exams: 'tht_teacher_exams',
@@ -36,6 +37,10 @@ export const STORAGE_KEYS = {
   classes: 'tht_teacher_classes',
   /** Tên trường in đầu trang khi giáo viên xuất đề ra PDF. */
   schoolName: 'tht_school_name',
+  /** ID các bài nộp đã từng đồng bộ lên máy chủ (tránh đẩy lại bài đã bị xóa). */
+  submissionSync: 'tht_submission_sync_ids',
+  /** Dấu xóa bài nộp trên thiết bị này — lọc khỏi dữ liệu máy chủ còn sót. */
+  submissionTombstones: 'tht_submission_tombstones',
 } as const;
 
 export type ExamDraft = {
@@ -84,6 +89,40 @@ export function writeJSON(key: string, value: unknown): boolean {
     console.error('Không thể lưu dữ liệu vào bộ nhớ trình duyệt:', error);
     return false;
   }
+}
+
+/**
+ * Đọc mốc thời gian bài nộp: hỗ trợ cả ISO 8601 lẫn chuỗi hiển thị kiểu Việt Nam
+ * (`HH:mm:ss d/M/yyyy` do `toLocaleString('vi-VN')` sinh ra).
+ */
+export function parseSubmissionTimestamp(value?: string | null): number {
+  if (!value) return 0;
+  const text = String(value).trim();
+  if (!text) return 0;
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    const iso = Date.parse(text);
+    if (!Number.isNaN(iso)) return iso;
+  }
+
+  const match = text.match(
+    /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:[.,]\d{1,3})?\s*,?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/,
+  );
+  if (match) {
+    const [, hour, minute, second, day, month, year] = match;
+    const local = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second ?? 0),
+    ).getTime();
+    if (!Number.isNaN(local)) return local;
+  }
+
+  const parsed = Date.parse(text);
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 function asNumber(value: unknown, fallback = 0) {
@@ -406,7 +445,7 @@ export function normalizeSubmission(raw: Partial<Submission>): Submission {
     : [];
 
   return {
-    id: String(raw?.id ?? `submission-${Date.now()}`),
+    id: String(raw?.id ?? createUuid()),
     examId: String(raw?.examId ?? ''),
     examTitle: typeof raw?.examTitle === 'string' && raw.examTitle ? raw.examTitle : 'Bài kiểm tra',
     studentName: typeof raw?.studentName === 'string' && raw.studentName ? raw.studentName : 'Học sinh',
@@ -555,6 +594,88 @@ export function deleteSubmissionById(id: string): Submission[] {
 export function clearSubmissions(): Submission[] {
   saveSubmissions([]);
   return [];
+}
+
+export function replaceSubmissionId(oldId: string, newId: string): Submission[] {
+  if (!hasWindow() || !oldId || !newId || oldId === newId) return loadSubmissions();
+  const list = loadSubmissions().map((item) =>
+    item.id === oldId ? { ...item, id: newId } : item,
+  );
+  saveSubmissions(list);
+
+  const synced = loadSyncedSubmissionIds();
+  if (synced.has(oldId)) {
+    synced.delete(oldId);
+    synced.add(newId);
+    saveSyncedSubmissionIds(synced);
+  }
+  return list;
+}
+
+/** Các ID bài nộp đã từng được đồng bộ thành công lên máy chủ. */
+export function loadSyncedSubmissionIds(): Set<string> {
+  if (!hasWindow()) return new Set();
+  const parsed = readJSON<unknown>(STORAGE_KEYS.submissionSync, []);
+  if (!Array.isArray(parsed)) return new Set();
+  return new Set(parsed.filter((item): item is string => typeof item === 'string' && item.length > 0));
+}
+
+function saveSyncedSubmissionIds(ids: Set<string>) {
+  writeJSON(STORAGE_KEYS.submissionSync, [...ids]);
+}
+
+export function markSubmissionSynced(id: string) {
+  if (!hasWindow() || !id) return;
+  const ids = loadSyncedSubmissionIds();
+  if (ids.has(id)) return;
+  ids.add(id);
+  saveSyncedSubmissionIds(ids);
+}
+
+export function markSubmissionsSynced(ids: Iterable<string>) {
+  if (!hasWindow()) return;
+  const synced = loadSyncedSubmissionIds();
+  let changed = false;
+  for (const id of ids) {
+    if (id && !synced.has(id)) {
+      synced.add(id);
+      changed = true;
+    }
+  }
+  if (changed) saveSyncedSubmissionIds(synced);
+}
+
+const TOMBSTONE_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+
+function readTombstoneMap(): Record<string, number> {
+  if (!hasWindow()) return {};
+  const parsed = readJSON<unknown>(STORAGE_KEYS.submissionTombstones, {});
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const cutoff = Date.now() - TOMBSTONE_MAX_AGE_MS;
+  const result: Record<string, number> = {};
+  for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+    const deletedAt = Number(value);
+    if (id && Number.isFinite(deletedAt) && deletedAt >= cutoff) result[id] = deletedAt;
+  }
+  return result;
+}
+
+export function loadSubmissionTombstones(): Set<string> {
+  return new Set(Object.keys(readTombstoneMap()));
+}
+
+export function addSubmissionTombstones(ids: Iterable<string>) {
+  if (!hasWindow()) return;
+  const map = readTombstoneMap();
+  const now = Date.now();
+  let changed = false;
+  for (const id of ids) {
+    if (id && !map[id]) {
+      map[id] = now;
+      changed = true;
+    }
+  }
+  if (changed) writeJSON(STORAGE_KEYS.submissionTombstones, map);
 }
 
 /* ------------------------------ Tài liệu (documents) ------------------------------ */
@@ -908,7 +1029,7 @@ export function buildSubmission(
   const pending = essayDetails.length > 0;
 
   return {
-    id: `submission-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: createUuid(),
     examId: exam.id,
     examTitle: exam.title,
     studentName: studentName.trim() || 'Học sinh',

@@ -18,7 +18,22 @@ import {
 } from 'lucide-react'
 import type { Exam, ExamAnswerKey, Grade, Submission, TeacherDocument, TeacherTab } from '@/lib/types'
 import { DEFAULT_TEACHER_NAME } from '@/lib/types'
-import { clearSession, getSession, loadDocuments, loadExams, loadSubmissions, saveDocuments, saveExams, saveSubmissions } from '@/lib/storage'
+import {
+  addSubmissionTombstones,
+  clearSession,
+  getSession,
+  loadDocuments,
+  loadExams,
+  loadSubmissionTombstones,
+  loadSubmissions,
+  loadSyncedSubmissionIds,
+  markSubmissionSynced,
+  markSubmissionsSynced,
+  replaceSubmissionId,
+  saveDocuments,
+  saveExams,
+  saveSubmissions,
+} from '@/lib/storage'
 import { cn, formatNumber, isPending } from '@/lib/utils'
 import { downloadCsv } from '@/lib/export'
 import { BrandLogo } from '@/components/ui/Brand'
@@ -26,14 +41,16 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { GalaxyBackground } from '@/components/ui/GalaxyBackground'
 import { LoadingBlock } from '@/components/ui'
 import {
-  createClient,
+  clearSubmissionsFromCloud,
   deleteExamFromCloud,
+  deleteSubmissionFromCloud,
   fetchDocumentsFromCloud,
   fetchExamsFromCloud,
   fetchSubmissionsFromCloud,
   saveExamToCloud,
   updateSubmissionInCloud,
 } from '@/lib/supabase'
+import { mergeSubmissions, submissionFingerprint } from '@/lib/submission-sync'
 import { useConfirm, useToast } from '@/components/ui/FeedbackProvider'
 import { useIsClient } from '@/lib/hooks'
 import { OverviewTab } from '@/components/teacher/OverviewTab'
@@ -116,42 +133,48 @@ export default function TeacherDashboard() {
     })
   }
 
-  // Tải danh sách bài nộp từ Supabase (dự phòng localStorage khi mất mạng).
+  // Tải danh sách bài nộp từ máy chủ (Supabase + kho dự phòng) và gộp với bài local.
   // Hàm này được gọi lặp lại mỗi 15 giây nên học sinh nộp bài là giáo viên thấy ngay.
   const fetchSubmissions = useCallback(async (silent = false) => {
     if (!silent) setSubmissionsLoading(true)
     try {
       const cloud = await fetchSubmissionsFromCloud()
-      if (cloud) {
-        const previous = knownSubmissionIds.current
-        if (previous) {
-          const fresh = cloud.filter((submission) => !previous.has(submission.id))
-          if (fresh.length > 0) {
-            toast.info(
-              fresh.length === 1 ? 'Có bài nộp mới' : `Có ${fresh.length} bài nộp mới`,
-              fresh.length === 1
-                ? `${fresh[0].studentName} vừa nộp "${fresh[0].examTitle}".`
-                : 'Danh sách bài nộp vừa được cập nhật.',
-            )
-          }
-        }
-        knownSubmissionIds.current = new Set(cloud.map((submission) => submission.id))
-        setSubmissions(cloud)
-        setSubmissionsError(null)
-        return
+      if (cloud) markSubmissionsSynced(cloud.map((submission) => submission.id))
+
+      const local = typeof window !== 'undefined' ? loadSubmissions() : []
+      const tombstones =
+        typeof window !== 'undefined' ? loadSubmissionTombstones() : new Set<string>()
+      if (typeof window !== 'undefined' && local.some((submission) => tombstones.has(submission.id))) {
+        saveSubmissions(local.filter((submission) => !tombstones.has(submission.id)))
       }
-      setSubmissionsError('Máy chủ không phản hồi hoặc chưa được cấu hình.')
-      setSubmissions((current) => {
-        if (current.length > 0) return current
-        return typeof window !== 'undefined' ? loadSubmissions() : []
+
+      const merged = mergeSubmissions(local, cloud, {
+        tombstones,
+        syncedIds: typeof window !== 'undefined' ? loadSyncedSubmissionIds() : undefined,
       })
+
+      const previous = knownSubmissionIds.current
+      if (previous) {
+        const fresh = merged.filter((submission) => !previous.has(submission.id))
+        if (fresh.length > 0) {
+          toast.info(
+            fresh.length === 1 ? 'Có bài nộp mới' : `Có ${fresh.length} bài nộp mới`,
+            fresh.length === 1
+              ? `${fresh[0].studentName} vừa nộp "${fresh[0].examTitle}".`
+              : 'Danh sách bài nộp vừa được cập nhật.',
+          )
+        }
+      }
+      knownSubmissionIds.current = new Set(merged.map((submission) => submission.id))
+      setSubmissions(merged)
+      setSubmissionsError(cloud ? null : 'Máy chủ không phản hồi hoặc chưa được cấu hình.')
     } catch (error) {
       console.error('Lỗi khi tải bài nộp:', error)
       setSubmissionsError(error instanceof Error ? error.message : 'Lỗi kết nối máy chủ.')
-      setSubmissions((current) => {
-        if (current.length > 0) return current
-        return typeof window !== 'undefined' ? loadSubmissions() : []
-      })
+      const tombstones =
+        typeof window !== 'undefined' ? loadSubmissionTombstones() : new Set<string>()
+      const local = typeof window !== 'undefined' ? loadSubmissions() : []
+      setSubmissions(mergeSubmissions(local, null, { tombstones }))
     } finally {
       if (!silent) setSubmissionsLoading(false)
     }
@@ -366,18 +389,27 @@ export default function TeacherDashboard() {
     })
     if (!confirmed) return
 
-    const supabase = createClient()
-    if (supabase) {
-      const { error } = await supabase.from('submissions').delete().eq('id', id)
-      if (error) {
-        toast.error('Lỗi', 'Không thể xóa bài nộp.')
-        return
-      }
+    const result = await deleteSubmissionFromCloud(id)
+    if (!result.ok) {
+      toast.error('Lỗi', result.message ?? 'Không thể xóa bài nộp.')
+      return
     }
 
-    const next = submissions.filter((item) => item.id !== id)
+    const fingerprint = submission ? submissionFingerprint(submission) : null
+    const removedIds = new Set<string>([id])
+    for (const item of submissions) {
+      if (item.id === id || (fingerprint && submissionFingerprint(item) === fingerprint)) {
+        removedIds.add(item.id)
+      }
+    }
+    addSubmissionTombstones(removedIds)
+
+    const matchesRemoved = (item: Submission) =>
+      removedIds.has(item.id) || (fingerprint !== null && submissionFingerprint(item) === fingerprint)
+
+    saveSubmissions(loadSubmissions().filter((item) => !matchesRemoved(item)))
+    const next = submissions.filter((item) => !matchesRemoved(item))
     setSubmissions(next)
-    saveSubmissions(next)
     knownSubmissionIds.current = new Set(next.map((item) => item.id))
     toast.success('Đã xóa bài nộp')
   }
@@ -396,18 +428,17 @@ export default function TeacherDashboard() {
     })
     if (!confirmed) return
 
-    const supabase = createClient()
-    if (supabase) {
-      const { error } = await supabase
-        .from('submissions')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000')
-
-      if (error) {
-        toast.error('Lỗi', 'Không thể xóa toàn bộ bài nộp.')
-        return
-      }
+    const result = await clearSubmissionsFromCloud()
+    if (!result.ok) {
+      toast.error('Lỗi', result.message ?? 'Không thể xóa toàn bộ bài nộp.')
+      return
     }
+
+    const local = loadSubmissions()
+    addSubmissionTombstones([
+      ...submissions.map((item) => item.id),
+      ...local.map((item) => item.id),
+    ])
 
     setSubmissions([])
     saveSubmissions([])
@@ -426,13 +457,28 @@ export default function TeacherDashboard() {
   }
 
   const handleSaveGrading = async (updated: Submission) => {
-    // Lưu lên Supabase trước (không để lỗi mạng chặn việc chấm bài).
+    // Lưu lên máy chủ trước (không để lỗi mạng chặn việc chấm bài).
     const result = await updateSubmissionInCloud(updated)
 
+    let saved = updated
+    if (result.ok) {
+      const savedId = result.id && result.id !== updated.id ? result.id : updated.id
+      if (savedId !== updated.id) {
+        replaceSubmissionId(updated.id, savedId)
+        saved = { ...updated, id: savedId }
+      }
+      markSubmissionSynced(savedId)
+    }
+
     // Luôn cập nhật danh sách trên máy hiện tại (dù có mạng hay mất mạng).
-    const next = submissions.map((item) => (item.id === updated.id ? updated : item))
+    const next = submissions.map((item) =>
+      item.id === updated.id || item.id === saved.id ? saved : item,
+    )
     saveSubmissions(next)
     setSubmissions(next)
+    if (saved.id !== updated.id) {
+      knownSubmissionIds.current = new Set(next.map((item) => item.id))
+    }
     setGradingSubmission(null)
 
     if (!result.ok) {
@@ -442,7 +488,7 @@ export default function TeacherDashboard() {
       )
       return
     }
-    toast.success('Đã lưu điểm', `${updated.studentName}: ${formatNumber(updated.score)} điểm.`)
+    toast.success('Đã lưu điểm', `${saved.studentName}: ${formatNumber(saved.score)} điểm.`)
   }
 
   const handleLogout = () => {

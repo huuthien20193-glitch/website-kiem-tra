@@ -26,12 +26,16 @@ import {
   clearSession,
   getStudentProfile,
   loadExams,
+  loadSubmissionTombstones,
   loadSubmissions,
+  loadSyncedSubmissionIds,
+  markSubmissionsSynced,
   saveExams,
   saveStudentProfile,
   setStudentSession,
 } from '@/lib/storage';
 import { fetchExamsFromCloud, fetchStudentSubmissionsFromCloud } from '@/lib/supabase';
+import { mergeSubmissions, syncLocalSubmissionsToCloud } from '@/lib/submission-sync';
 import { BrandLogo } from '@/components/ui/Brand';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { GalaxyBackground } from '@/components/ui/GalaxyBackground';
@@ -79,7 +83,7 @@ export default function StudentDashboard() {
     setExams(loadExams());
   };
 
-  // Tải bài nộp của chính học sinh từ Supabase.
+  // Tải bài nộp của chính học sinh từ máy chủ, đồng thời đẩy các bài local chưa đồng bộ.
   const refreshMySubmissions = async () => {
     const name = studentName.trim();
     if (!name) {
@@ -87,45 +91,67 @@ export default function StudentDashboard() {
       return;
     }
 
+    await syncLocalSubmissionsToCloud(name);
+
     const cloud = await fetchStudentSubmissionsFromCloud(name);
     if (cloud) {
-      setSubmissions(cloud);
-      return;
+      markSubmissionsSynced(cloud.map((submission) => submission.id));
     }
 
+    const needle = name.toLowerCase();
     const local = loadSubmissions().filter(
-      (submission) => submission.studentName.trim().toLowerCase() === name.toLowerCase(),
+      (submission) => submission.studentName.trim().toLowerCase() === needle,
     );
-    setSubmissions(local);
+    setSubmissions(
+      mergeSubmissions(local, cloud, {
+        tombstones: loadSubmissionTombstones(),
+        syncedIds: loadSyncedSubmissionIds(),
+      }),
+    );
   };
 
   useEffect(() => {
     // Trì hoãn tải dữ liệu ra sau khi mount để không setState đồng bộ trong effect.
-    const timer = setTimeout(() => {
-      void refreshExams();
-    }, 0);
-    const handleFocus = () => {
+    const refresh = () => {
       void refreshExams();
     };
-    window.addEventListener('focus', handleFocus);
+    const timer = setTimeout(refresh, 0);
+    const interval = setInterval(refresh, 20_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('focus', handleFocus);
+      clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-     
   }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       void refreshMySubmissions();
     }, 400);
-    const handleFocus = () => {
+    const refresh = () => {
       void refreshMySubmissions();
     };
-    window.addEventListener('focus', handleFocus);
+    const interval = setInterval(refresh, 15_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('focus', handleFocus);
+      clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentName]);

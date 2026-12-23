@@ -25,6 +25,8 @@ import {
   examDraftKey,
   gradeExtraQuestion,
   loadDraft,
+  markSubmissionSynced,
+  replaceSubmissionId,
   saveDraft,
 } from '@/lib/storage';
 import type { ExtraStudentAnswer } from '@/lib/storage';
@@ -421,11 +423,22 @@ export function ExamRoom({
     if (auto) {
       toast.warning('Hết giờ làm bài', 'Hệ thống đã tự động nộp bài làm của bạn.');
     }
+    let savedSubmission = submission;
     const result = await insertSubmissionToCloud(submission);
-    if (!result.ok) {
-      toast.warning('Chưa đồng bộ được lên máy chủ', `${result.message ?? 'Vui lòng kiểm tra kết nối mạng.'} Bài làm vẫn được lưu trên thiết bị này.`);
+    if (result.ok) {
+      const savedId = result.id && result.id !== submission.id ? result.id : submission.id;
+      if (savedId !== submission.id) {
+        replaceSubmissionId(submission.id, savedId);
+        savedSubmission = { ...submission, id: savedId };
+      }
+      markSubmissionSynced(savedId);
+    } else {
+      toast.warning(
+        'Chưa đồng bộ được lên máy chủ',
+        `${result.message ?? 'Vui lòng kiểm tra kết nối mạng.'} Bài làm vẫn được lưu trên thiết bị này và sẽ tự đồng bộ lại khi có kết nối.`,
+      );
     }
-    onSubmitted(submission);
+    onSubmitted(savedSubmission);
   };
 
   useEffect(() => {
